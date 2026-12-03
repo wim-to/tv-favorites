@@ -39,6 +39,10 @@ app/src/main/kotlin/to/wim/tvfavorites/
   ui/                   MainActivity, phone/ screens, tv/ screens, theme/ (shared design kit).
 firebase/               Firestore rules and config (deployed with the Firebase CLI).
 nuvio-addon/            The Nuvio add-on: a Cloudflare Worker (plain JavaScript, `node --test`).
+scripts/                Release helpers (Python/Java) and the emulator tests (emulator-flows.sh,
+                        emulator_ui.py), with their own tests.
+.github/workflows/      ci.yml (every PR), emulator.yml (started by hand), release.yml (signed releases),
+                        nuvio-addon.yml (deploys the add-on).
 ```
 
 ## Sync
