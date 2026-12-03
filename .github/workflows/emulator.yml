@@ -60,7 +60,7 @@ jobs:
         with:
           api-level: 34
           target: android-tv
-          arch: x86_64
+          arch: x86  # Android TV API 34 images exist only for x86
           profile: tv_1080p
           disable-animations: true
           script: bash scripts/emulator-flows.sh "$(ls app/build/outputs/apk/debug/*.apk | head -1)" emulator-out
