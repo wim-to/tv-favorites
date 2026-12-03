@@ -10,6 +10,7 @@
 | Lint | `./gradlew lintDebug` | Android API misuse, missing translations, accessibility, hard-coded text, … (errors fail the build) |
 | Debug build | `./gradlew assembleDebug` | Compile errors; produces the APK to test on the phone |
 | Release build | `./gradlew assembleRelease` | Problems caused by R8 minification / resource shrinking |
+| Emulator tests (by hand only) | `scripts/emulator-flows.sh` (own workflow, see below) | The real TV app on an Android TV emulator, driven with the remote's keys: first screen, Settings and its pages, rows, the order of the rows, Dutch, largest text, no crash |
 
 Reports (test results, lint HTML) are attached to every CI run as the `reports` artifact, also
 when the run fails.
@@ -29,16 +30,73 @@ python3 -m unittest discover -s scripts/tests
   pairing codes (`PairingTest`), cookie and privacy walls (`ConsentGateTest`), home screen rows, finding them again, the background refresh schedule (`RefreshScheduleTest`) and updating tiles in place (`ChannelPlanTest`), short and long presses of OK (`LongPressTest`), the Nuvio add-on address and its copy of the service names (`NuvioAddonTest`), the local list file and
   stored channel ids (`LocalLibraryStoreTest`), backup rules (`BackupRulesTest`).
 - Not covered by unit tests (needs a device): Firestore sync, the QR scanner, starting other apps,
-  the TV home screen. Check those by hand (below).
+  the TV home screen. The emulator tests below cover part of the TV screens; check the rest by hand (below).
 - Test names describe behaviour in words: `` fun `tap stops at the maximum`() ``.
-- No device tests (instrumented/UI tests) are set up: they need an emulator, which makes CI slow and
-  flaky. Add them only if a decision in `decisions.md` says so.
+- No instrumented/UI tests (AndroidX Test, Compose UI tests). What needs a device goes in the
+  emulator tests below.
+
+## Emulator tests
+
+Unit tests run on the JVM; some bugs only show on the TV (which item has the focus, what the
+remote's keys do on a screen). For those, `.github/workflows/emulator.yml` ("Emulator tests")
+starts an Android 14 **TV** emulator (1080p). It runs **only when started**: Actions → Emulator
+tests → Run workflow on a branch, or a Claude Code session starts it when a change needs a device
+(see `CLAUDE.md`). A run takes 10 to 15 minutes. It builds and installs the debug APK and runs
+`scripts/emulator-flows.sh`, which presses the remote's D-pad keys with `adb` and checks what is on
+screen and which item has the focus with `uiautomator` (`scripts/emulator_ui.py`, tested in
+`scripts/tests/`). It checks:
+
+- the first screen of a TV with nothing saved ("No favorites yet") and its Settings button;
+- Settings with the remote: the page, "Streaming apps" (every service, "App not found on this TV"
+  on an emulator, and the dialog that opens on a service), "Home screen rows", Back to the home screen;
+- Dutch as the app's language (empty screen and Settings);
+- a list with three favorites in two services: the rows "All", "VRT MAX" and "VTM GO", and the
+  remote moving down from Settings to a card in the last row;
+- the order of the rows: pick a row up with OK, move it down, put it down; the new order is stored;
+- the largest font size: the remote still reaches Settings and its pages;
+- no crash or freeze in the log, and the app still runs at the end.
+
+Every step keeps a screenshot (and what uiautomator saw), and the Settings flow a video. Results:
+the job summary, the `emulator-results` artifact, and the branch `emulator-results/<branch>`
+(README.md with every check, `shots/`, `video/`, `logcat.txt`), which can be read on GitHub without
+downloading anything. These branches are overwritten on every run; delete old ones whenever you like.
+
+How it works and what it needs:
+
+- The build has **no Firebase key**, so sync is off: Settings says "Sync with a TV isn't available in
+  this build" and has no "Connect phone". Nothing touches the network or the real Firestore project.
+- The list is filled by writing the app's own `files/favorites.json` (with `adb` and `run-as` on the
+  debug build) before the app starts; that is the file the app uses until a phone is connected.
+- A TV app has no taps: `focus_on LABEL` presses a D-pad key until the item with that text has the
+  focus, `check_open` then presses OK on it, `check_text` looks at what appeared.
+
+**Not covered** (needs something the emulator doesn't have, or the remote can't do through `adb`):
+a long press of OK on a card (Open, Move, Edit, Delete: `adb` can't hold a key down for half a
+second), opening a favorite in a streaming app (none installed), connecting a phone and the QR
+codes (need the Firebase key and the network), the Nuvio add-on screen (needs a connected TV), the
+TV home screen rows (the emulator's launcher), and the phone screens (this is a TV emulator).
+Those stay in the manual checklist. Possible later step: a debug-only fake for the connection, so
+the QR screens can be checked too.
+
+To run them yourself, start an Android TV emulator (Android Studio → Device Manager → TV, API 34),
+then from the repository root:
+
+```sh
+./gradlew assembleDebug
+bash scripts/emulator-flows.sh
+```
+
+The emulator on GitHub's runners is slow and sometimes stalls. When a check fails, look at its
+screenshot first: a screen that was still loading is a timing problem in the script (give
+`check_text` more seconds), not a bug in the app.
 
 ## Manual (on the phone)
 
 What automation can't check: how it looks and feels on a real device. For each pull request (before or after it is merged: merging only waits for green CI),
 install the debug APK (see README, "Testing a pull request") and follow the steps in the pull request
-description. In addition, check every now and then (always before a release):
+description. In addition, check every now and then (always before a release). The emulator
+tests' screenshots already show the TV screens, Dutch and the largest text on an emulator; these
+checks are about a real TV and phone:
 
 - [ ] The app starts, and the changed screen looks right.
 - [ ] **Dark mode**: switch the phone's dark theme on/off. Text stays readable.

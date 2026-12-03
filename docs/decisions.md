@@ -2,6 +2,24 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-03: Emulator tests on an Android TV emulator, started by hand
+
+The same check the Android template and Planner got (`.github/workflows/emulator.yml`,
+`docs/testing.md`, "Emulator tests"): the debug APK on an Android 14 TV emulator (`android-tv`,
+1080p), driven the way a remote does it with `adb` D-pad key events, and read with `uiautomator`
+(`scripts/emulator_ui.py`, tested in `scripts/tests/`, with a `focused` command for "which item has
+the focus", since a TV app has no taps). Every step keeps a screenshot; the results are pushed to
+the branch `emulator-results/<branch>` so they can be read on GitHub without downloading anything.
+The owner chose to run it only by hand (Actions → Run workflow, or a session starts it), not on
+every pull request: a run takes 10 to 15 minutes and most changes don't need a device, so it is
+not a required status check. The emulator build has no Firebase key (sync is off), so no flow
+touches the network or the real Firestore project; the list is filled by writing the app's own
+`favorites.json` before starting it (the same file the app uses until a phone is connected), not
+by a demo mode in the app. No new dependency. Rejected: instrumented or Compose UI tests (they
+need AndroidX Test and the TV test libraries, and are harder for the owner to read than a page of
+screenshots), Firebase Test Lab (an account, a service key and costs), and running it on every
+pull request (slower pull requests for changes that don't need it).
+
 ## 2026-11-22: Icons: same padding in every app, white background, white details; colour scheme follows the icon
 
 All apps now share one icon style (see `DESIGN.md`, "Icons"). For TV Favorites: the launcher
