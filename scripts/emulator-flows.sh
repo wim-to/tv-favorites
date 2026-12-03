@@ -263,7 +263,8 @@ check_text vtm-row "VTM GO" 5
 FLOW=row-order
 start_app
 check_text opens "Test Show One" 20
-check_open settings "Settings"
+# Settings sits above the rows of favorites, so move up to it.
+check_open settings "Settings" KEYCODE_DPAD_UP
 check_open row-order "Row order"
 check_text page "Select a row, move it with" 10
 check_text counts "2 favorites" 5
@@ -282,7 +283,8 @@ FLOW=large-text
 adb shell settings put system font_scale 2.0
 start_app
 check_text opens "Test Show One" 20
-check_open settings "Settings"
+# Settings sits above the rows of favorites, so move up to it.
+check_open settings "Settings" KEYCODE_DPAD_UP
 check_text page "Streaming apps" 10
 adb shell settings put system font_scale 1.0
 
