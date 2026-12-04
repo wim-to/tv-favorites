@@ -16,11 +16,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import to.wim.tvfavorites.logic.Draft
 import to.wim.tvfavorites.logic.Household
+import to.wim.tvfavorites.logic.Joining
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.Pairing
 import to.wim.tvfavorites.model.Favorite
@@ -81,18 +83,24 @@ class LibraryRepository(
             .map { c -> storeFor(c) }
             .stateIn(scope, SharingStarted.Eagerly, null)
 
-    /** The last list that was really read, shown again when reading fails later. */
-    @Volatile private var lastRead: Library? = null
-
-    /** Null until the list has loaded for the first time. */
+    /**
+     * Null until the list has loaded, and again while another list is loading: after pairing,
+     * switching TVs or disconnecting, nothing of the list before is shown or acted on.
+     */
     val library: StateFlow<Library?> =
         store
             .filterNotNull()
             .flatMapLatest { s ->
+                // The last list that was really read from this store, shown again when reading fails later.
+                var lastRead: Library? = null
                 s.library
+                    .map<Library, Library?> { it }
                     .onEach {
                         _problem.value = null
                         lastRead = it
+                    }.onStart {
+                        _problem.value = null
+                        emit(null)
                     }.catch { e ->
                         Log.w(TAG, "List could not be read", e)
                         _problem.value = e.message ?: e.javaClass.simpleName
@@ -169,39 +177,44 @@ class LibraryRepository(
         val auth = auth() ?: return null
         val household = Pairing.newHousehold()
         CloudLibraryStore.create(db, auth, household)
-        moveLocalInto(CloudLibraryStore(db, household))
+        copyLocalInto(CloudLibraryStore(db, household))
+        // Switch first, empty the local list after: an emptied list is never shown as the list.
         settings.setHousehold(household)
+        local.clear()
         return household
     }
 
     /**
-     * On the phone: joins the TV's household from its QR code. The favorites on this phone
-     * (local, or of an earlier TV) are added to the TV's list, without duplicates.
+     * On the phone: joins the TV's household from its QR code. Favorites that were on this phone
+     * only are added to the TV's list, without duplicates. A phone that was sharing another TV's
+     * list brings nothing along: that list belongs to the other TV's household and stays there.
      */
     suspend fun join(household: Household) {
         val db = firestore() ?: throw SyncProblem("Sync is not available in this build")
         val auth = auth() ?: throw SyncProblem("Sync is not available in this build")
         val previous = settings.currentDevice().household
         if (previous == household) return
-        val mine = library.value ?: Library()
         CloudLibraryStore.join(db, auth, household)
         val target = CloudLibraryStore(db, household)
-        val theirs = withTimeoutOrNull(15_000) { target.library.first() } ?: Library()
-        val start = Ordering.positionForNew(theirs.favorites) - mine.favorites.size
-        val copies =
-            Ordering.withoutDuplicates(theirs.favorites, Ordering.sorted(mine.favorites))
-                .mapIndexed { i, f -> f.copy(position = start + i) }
-        target.add(copies)
-        mine.overrides.filterKeys { it !in theirs.overrides }.forEach { (k, v) -> target.setOverride(k, v) }
-        if (theirs.groupOrder.isEmpty() && mine.groupOrder.isNotEmpty()) target.setGroupOrder(mine.groupOrder)
-        if (previous == null) local.clear() else runCatching { CloudLibraryStore.leave(db, auth, previous) }
-        settings.setHousehold(household)
+        if (previous == null) {
+            val theirs = withTimeoutOrNull(15_000) { target.library.first() } ?: Library()
+            val carry = Joining.carryOver(ownList = local.library.value, theirs = theirs)
+            target.add(carry.favorites)
+            carry.overrides.forEach { (k, v) -> target.setOverride(k, v) }
+            carry.groupOrder?.let { target.setGroupOrder(it) }
+            settings.setHousehold(household)
+            local.clear()
+        } else {
+            settings.setHousehold(household)
+            runCatching { CloudLibraryStore.leave(db, auth, previous) }
+        }
     }
 
     /** Stops sharing: the current list is kept on this device only. */
     suspend fun leave() {
         val household = settings.currentDevice().household ?: return
-        val mine = library.value ?: Library()
+        // The shared list as it is now; never a list that is still loading.
+        val mine = withTimeoutOrNull(5_000) { library.filterNotNull().first() } ?: Library()
         local.clear()
         local.add(mine.favorites)
         mine.overrides.forEach { (k, v) -> local.setOverride(k, v) }
@@ -212,13 +225,12 @@ class LibraryRepository(
         settings.setHousehold(null)
     }
 
-    private suspend fun moveLocalInto(target: CloudLibraryStore) {
+    private suspend fun copyLocalInto(target: CloudLibraryStore) {
         val mine = local.library.value
         if (mine.favorites.isEmpty() && mine.overrides.isEmpty() && mine.groupOrder.isEmpty()) return
         target.add(mine.favorites)
         mine.overrides.forEach { (k, v) -> target.setOverride(k, v) }
         if (mine.groupOrder.isNotEmpty()) target.setGroupOrder(mine.groupOrder)
-        local.clear()
     }
 
     companion object {

@@ -1,0 +1,53 @@
+package to.wim.tvfavorites.logic
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import to.wim.tvfavorites.model.Favorite
+import to.wim.tvfavorites.model.Library
+import to.wim.tvfavorites.model.ServiceOverride
+
+class JoiningTest {
+    private fun fav(id: String, position: Long) = Favorite(id = id, title = id, url = "https://x/$id", serviceId = "netflix", position = position)
+
+    private val theirs =
+        Library(
+            favorites = listOf(fav("t1", 0), fav("t2", 1)),
+            overrides = mapOf("netflix" to ServiceOverride(packageName = "tv.netflix")),
+            groupOrder = listOf("netflix"),
+        )
+
+    @Test
+    fun `a list shared with another TV is never brought along`() {
+        val carry = Joining.carryOver(ownList = null, theirs = theirs)
+        assertTrue(carry.isEmpty)
+        assertTrue(Joining.carryOver(ownList = null, theirs = Library()).isEmpty)
+    }
+
+    @Test
+    fun `the phone's own list is added in front, without what the TV already has`() {
+        val own =
+            Library(
+                favorites = listOf(fav("m2", 5), fav("m1", 2), fav("t1", 9)),
+                overrides = mapOf("netflix" to ServiceOverride(packageName = "mine"), "vrtmax" to ServiceOverride(packageName = "be.vrt")),
+                groupOrder = listOf("vrtmax", "netflix"),
+            )
+        val carry = Joining.carryOver(own, theirs)
+        assertEquals(listOf("m1", "m2"), carry.favorites.map { it.id })
+        assertEquals(listOf(-4L, -3L), carry.favorites.map { it.position })
+        // The TV's own choices win.
+        assertEquals(setOf("vrtmax"), carry.overrides.keys)
+        assertEquals(null, carry.groupOrder)
+    }
+
+    @Test
+    fun `the phone's order is used when the TV has none`() {
+        val own = Library(groupOrder = listOf("vrtmax"))
+        assertEquals(listOf("vrtmax"), Joining.carryOver(own, Library()).groupOrder)
+    }
+
+    @Test
+    fun `an empty phone brings nothing`() {
+        assertTrue(Joining.carryOver(Library(), theirs).isEmpty)
+    }
+}
