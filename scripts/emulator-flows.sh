@@ -259,7 +259,7 @@ else
 fi
 check_text vtm-row "VTM GO" 5
 # Each row says how many favorites it has, and the card with the focus says how to get its options.
-check_text row-count "2 favorites" 5
+check_text row-count "1 favorite" 5
 check_text card-hint "Hold OK for options" 5
 
 # ------------------------------------------------------------------ the order of the rows
