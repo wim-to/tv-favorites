@@ -40,7 +40,13 @@ Details of each finding (what happens, how it is reached, evidence) are in `docs
 
 # Visual pass
 
-Not done yet.
+36 emulator screenshots on `main` (Android TV). Focus is visible on every screen, contrast passes. No Medium finding.
+
+| id | what | severity | status |
+| --- | --- | --- | --- |
+| TV-1 | The app-override dialog runs the full height of the screen, past the 27 dp overscan margin. | Low | OPEN |
+
+Not judged: the phone part (no screenshots), the connect-phone dialog, real thumbnails.
 
 # Verified sound
 
