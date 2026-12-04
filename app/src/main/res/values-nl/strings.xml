@@ -58,7 +58,7 @@
     <string name="pair_failed">Kon niet verbinden: %1$s</string>
     <string name="pair_wrong_code">Dat is geen TV Favorites-code</string>
     <string name="paired_title">Verbonden met tv</string>
-    <string name="paired_summary">Je lijst wordt gedeeld met je tv. Scan de code van een andere tv om te wisselen.</string>
+    <string name="paired_summary">Je lijst wordt gedeeld met je tv. Scan de code van een andere tv om naar de lijst van die tv te wisselen.</string>
     <string name="unpair_title">Loskoppelen van tv</string>
     <string name="unpair_body">Je lijst blijft op deze telefoon en de tv houdt zijn kopie.</string>
     <string name="unpair_action">Loskoppelen</string>
@@ -85,7 +85,7 @@
     <string name="tv_moving">◀ ▶ om te verplaatsen, OK als je klaar bent</string>
     <string name="tv_card_hint">Houd OK ingedrukt voor opties</string>
     <string name="tv_pair_steps">Open op je telefoon TV Favorites › Instellingen › Verbinden met tv en scan deze code.</string>
-    <string name="tv_pair_note">De favorieten van de telefoon worden aan de lijst van deze tv toegevoegd. Wie de code scant, kan de lijst wijzigen.</string>
+    <string name="tv_pair_note">Favorieten op een telefoon die nog niet met een tv verbonden is, worden aan de lijst van deze tv toegevoegd. Wie de code scant, kan de lijst wijzigen.</string>
     <string name="tv_qr_description">Code om een telefoon te verbinden</string>
     <string name="tv_qr_waiting">Wachten op het netwerk…</string>
     <string name="tv_app_not_found">App niet gevonden op deze tv</string>

@@ -58,7 +58,7 @@
     <string name="pair_failed">Verbindung fehlgeschlagen: %1$s</string>
     <string name="pair_wrong_code">Das ist kein TV-Favorites-Code</string>
     <string name="paired_title">Mit Fernseher verbunden</string>
-    <string name="paired_summary">Deine Liste wird mit deinem Fernseher geteilt. Scanne den Code eines anderen Fernsehers, um zu wechseln.</string>
+    <string name="paired_summary">Deine Liste wird mit deinem Fernseher geteilt. Scanne den Code eines anderen Fernsehers, um zu dessen Liste zu wechseln.</string>
     <string name="unpair_title">Vom Fernseher trennen</string>
     <string name="unpair_body">Deine Liste bleibt auf diesem Handy, der Fernseher behält seine Kopie.</string>
     <string name="unpair_action">Trennen</string>
@@ -85,7 +85,7 @@
     <string name="tv_moving">◀ ▶ zum Verschieben, OK zum Beenden</string>
     <string name="tv_card_hint">OK gedrückt halten für Optionen</string>
     <string name="tv_pair_steps">Öffne auf dem Handy TV Favorites › Einstellungen › Mit Fernseher verbinden und scanne diesen Code.</string>
-    <string name="tv_pair_note">Die Favoriten des Handys kommen zur Liste dieses Fernsehers dazu. Wer den Code scannt, kann die Liste ändern.</string>
+    <string name="tv_pair_note">Favoriten auf einem Handy, das noch mit keinem Fernseher verbunden ist, kommen zur Liste dieses Fernsehers dazu. Wer den Code scannt, kann die Liste ändern.</string>
     <string name="tv_qr_description">Code zum Verbinden eines Handys</string>
     <string name="tv_qr_waiting">Warte auf das Netzwerk…</string>
     <string name="tv_app_not_found">App auf diesem Fernseher nicht gefunden</string>

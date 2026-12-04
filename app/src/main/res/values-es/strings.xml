@@ -58,7 +58,7 @@
     <string name="pair_failed">No se pudo conectar: %1$s</string>
     <string name="pair_wrong_code">Ese no es un código de TV Favorites</string>
     <string name="paired_title">Conectado a la TV</string>
-    <string name="paired_summary">Tu lista se comparte con tu TV. Escanea el código de otra TV para cambiar.</string>
+    <string name="paired_summary">Tu lista se comparte con tu TV. Escanea el código de otra TV para cambiar a la lista de esa TV.</string>
     <string name="unpair_title">Desconectar de la TV</string>
     <string name="unpair_body">Tu lista se queda en este teléfono y la TV conserva su copia.</string>
     <string name="unpair_action">Desconectar</string>
@@ -85,7 +85,7 @@
     <string name="tv_moving">◀ ▶ para mover, OK al terminar</string>
     <string name="tv_card_hint">Mantén OK para ver opciones</string>
     <string name="tv_pair_steps">En tu teléfono, abre TV Favorites › Ajustes › Conectar a la TV y escanea este código.</string>
-    <string name="tv_pair_note">Los favoritos del teléfono se añaden a la lista de esta TV. Quien escanee el código puede cambiar la lista.</string>
+    <string name="tv_pair_note">Los favoritos de un teléfono que aún no está conectado a una TV se añaden a la lista de esta TV. Quien escanee el código puede cambiar la lista.</string>
     <string name="tv_qr_description">Código para conectar un teléfono</string>
     <string name="tv_qr_waiting">Esperando la red…</string>
     <string name="tv_app_not_found">App no encontrada en esta TV</string>

@@ -51,8 +51,13 @@ scripts/                Release helpers (Python/Java) and the emulator tests (em
   shows `tvfavorites://pair?h=<id>&k=<joinKey>` as a QR code. A phone joins by writing
   `members/<its uid>` with the key; `firebase/firestore.rules` checks the key and only lets members
   read or write. Devices sign in to Firebase anonymously.
-- Joining copies the phone's favorites (and service settings, service order) into the TV's list,
-  without duplicate links. Disconnecting keeps a copy on the phone.
+- Joining copies the favorites that were on the phone only (and its service settings and service
+  order) into the TV's list, without duplicate links (`Joining.carryOver`). A phone that switches
+  from one TV to another brings nothing along: a shared list stays in its own household.
+  Disconnecting keeps a copy on the phone.
+- Lists never mix on the way: `LibraryRepository.library` goes back to "loading" whenever the
+  list changes place (pairing, switching, disconnecting), and what was last read is kept per
+  list, so an error never shows one household's list as another's.
 - Firestore keeps a copy on the device, so the list works offline and catches up later. Writes
   are not awaited by the screens.
 - The Firebase API key comes from the `FIREBASE_API_KEY` repository secret (CI) or

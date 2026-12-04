@@ -2,6 +2,20 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: A shared list never moves into another household
+
+Owner's request after data bled between accounts in another app: check that it can't happen here.
+The "account" here is a household (a TV's list). Found and changed: a phone that was connected
+to one TV and scanned another TV's code copied the whole list of the first TV, including what
+others had added, into the second. It now only switches; just a list that was on the phone
+alone is still added when it connects. Also, after an error the app could show the list read
+before, even when that came from another household or from the phone's own list, and
+disconnecting at that moment would have saved it on the phone; what was last read is now kept
+per list and the list is "loading" in between. Kept as it is: disconnecting leaves a copy on
+the phone, and connecting that phone to a TV later adds the copy (the TV's screen says so).
+Checked and fine: Firestore's cache and waiting changes are stored per household, the add-on
+address and home screen rows are made from the current list only, nothing of a list is backed up.
+
 ## 2026-12-04: The Nuvio address is called what it is, and the add-on checks its key every time
 
 The Nuvio add-on address holds the household id and join key, the same as the TV's pairing code,
