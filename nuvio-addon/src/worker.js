@@ -58,12 +58,17 @@ export function route(parts) {
   if (!parts[parts.length - 1].endsWith(".json")) return null;
   // Extra arguments ("skip=100.json") come after the id. The whole list fits on one page, so a
   // request for a later page gets nothing (else the list would repeat).
-  const extra = parts.length === 4 ? new URLSearchParams(decodeURIComponent(parts[3].slice(0, -".json".length))) : new URLSearchParams();
-  return {
-    resource,
-    id: decodeURIComponent(parts.length === 4 ? id : id.slice(0, -".json".length)),
-    laterPage: Number(extra.get("skip") ?? 0) > 0,
-  };
+  try {
+    const extra = parts.length === 4 ? new URLSearchParams(decodeURIComponent(parts[3].slice(0, -".json".length))) : new URLSearchParams();
+    return {
+      resource,
+      id: decodeURIComponent(parts.length === 4 ? id : id.slice(0, -".json".length)),
+      laterPage: Number(extra.get("skip") ?? 0) > 0,
+    };
+  } catch {
+    // A "%" that starts no valid code ("%zz"): no such address.
+    return null;
+  }
 }
 
 function json(body, status = 200, maxAge = 0) {

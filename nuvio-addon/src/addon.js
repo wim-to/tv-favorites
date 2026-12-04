@@ -154,7 +154,12 @@ export function openLink(item) {
 }
 
 function find(id, items) {
-  const raw = decodeURIComponent(id ?? "");
+  let raw;
+  try {
+    raw = decodeURIComponent(id ?? "");
+  } catch {
+    return null;
+  }
   if (!raw.startsWith(ID_PREFIX)) return null;
   const key = raw.slice(ID_PREFIX.length);
   return items.find((i) => i.id === key) ?? null;

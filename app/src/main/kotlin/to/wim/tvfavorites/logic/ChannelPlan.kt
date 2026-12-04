@@ -40,6 +40,13 @@ data class ProgramChanges(
 )
 
 object ChannelPlan {
+    /**
+     * What the home screen rows may be filled from: [list], or null (leave the rows alone) while
+     * the list can't be read. What is shown then may be empty or old, and syncing it would remove
+     * rows the user approved; each needs approving again.
+     */
+    fun <T> listForHome(list: T?, problem: String?): T? = list.takeIf { problem == null }
+
     const val ALL = "all"
 
     /** The id a row is written with, so the app finds its rows again even when it lost their ids. */

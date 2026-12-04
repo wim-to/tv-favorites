@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import to.wim.tvfavorites.app
+import to.wim.tvfavorites.logic.ChannelPlan
 import to.wim.tvfavorites.model.Library
 
 /** Updates the home screen rows from the shared list while the app is closed. */
@@ -23,7 +24,7 @@ class HomeChannelsJob : JobService() {
                 var latest: Library? = null
                 // Firestore answers from its copy on the TV first, then with the server's list.
                 withTimeoutOrNull(20_000) { app.library.library.filterNotNull().collect { latest = it } }
-                latest?.let { HomeChannels(this@HomeChannelsJob).sync(it.favorites, it.groupOrder) }
+                ChannelPlan.listForHome(latest, app.library.problem.value)?.let { HomeChannels(this@HomeChannelsJob).sync(it.favorites, it.groupOrder) }
                 jobFinished(params, false)
                 // A job from an older version, lost on a restart, is replaced by the persisted one (after
                 // it finished: replacing a running job stops it).
@@ -45,7 +46,7 @@ class InitializeProgramsReceiver : BroadcastReceiver() {
         HomeChannels.schedule(context)
         context.app.scope.launch {
             val library = withTimeoutOrNull(8_000) { context.app.library.library.filterNotNull().first() }
-            if (context.app.library.problem.value == null) library?.let { HomeChannels(context).sync(it.favorites, it.groupOrder) }
+            ChannelPlan.listForHome(library, context.app.library.problem.value)?.let { HomeChannels(context).sync(it.favorites, it.groupOrder) }
             pending.finish()
         }
     }
