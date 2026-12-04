@@ -41,7 +41,8 @@ phones.
   its address in Nuvio. Nuvio then asks the add-on for your list; the add-on reads it from
   Firebase as a member of your household (it joins with the key in the address) and answers with
   the titles, descriptions, pictures and links. It keeps nothing but its own anonymous sign-in.
-  Anyone with the address can see the list, as with the TV's pairing code. The add-on and Nuvio
+  The address holds the same key as the TV's pairing code, so anyone with the address can see
+  and change the list, and the address never changes. The add-on checks that key on every request. The add-on and Nuvio
   are optional; the apps work without them.
 
 ## Removing your data

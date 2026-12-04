@@ -109,7 +109,9 @@ An addition to the app's own TV screens and home screen rows, for people who bro
 
 - **Reading the list:** the Worker has one anonymous Firebase identity (kept in its KV store) and
   joins a household with the join key from the address, checked by `firestore.rules` as for a
-  phone. It only reads favorites and `settings/groups`; it writes nothing else.
+  phone. It only reads favorites and `settings/groups`; it writes nothing else. It stays a member
+  once joined, so every request compares the key in the address with the key in its own member
+  document (`HouseholdReader.joinedWith`) before reading anything.
 - **Catalogs:** "All" and one per service (named after it) in the user's order, landscape tiles,
   ids `tvfav:<favorite id>`, type `favorites` (not a series, so Nuvio lists the "streams" at once; not
   `movie`, as Nuvio adds the type to every row name). Nuvio never auto-plays them: its auto-play skips

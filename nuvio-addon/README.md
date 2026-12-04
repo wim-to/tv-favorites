@@ -12,7 +12,8 @@ own TV screens and home screen rows stay as they are.
 4. Choose a show, then **TV Favorites**: TV Favorites on the TV opens it in the service's app.
    (It's the only source, so the TV needs TV Favorites installed.)
 
-Anyone with the address can see the list, like with the TV's pairing code.
+The address holds the same key as the TV's pairing code: anyone with it can see and change the
+list, and it never changes. Only add it on your own devices.
 
 ## How it works
 A Cloudflare Worker (`src/worker.js`) answering the Stremio add-on protocol:
@@ -25,7 +26,8 @@ A Cloudflare Worker (`src/worker.js`) answering the Stremio add-on protocol:
 | `/<household>~<key>/stream/favorites/tvfav:<id>.json` | How to open it (`tvfavorites://open…`) |
 
 It signs in to Firebase anonymously once (kept in KV) and joins the household with the key, as a
-phone does (`firebase/firestore.rules`). It only reads. `src/addon.js` builds the answers,
+phone does (`firebase/firestore.rules`). It only reads, and it checks the key in the address on
+every request (it stays a member, so membership alone proves nothing about the caller). `src/addon.js` builds the answers,
 `src/firebase.js` reads Firestore over REST, `src/services.json` has the service names (checked
 against the app by `NuvioAddonTest`).
 
