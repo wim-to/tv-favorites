@@ -44,6 +44,9 @@ fun TvApp() {
     // Home screen rows follow every change of the list.
     LaunchedEffect(library) {
         val lib = library ?: return@LaunchedEffect
+        // Not while the list can't be read: what is shown then may be empty or old, and syncing
+        // it would remove rows the user approved.
+        if (app.library.problem.value != null) return@LaunchedEffect
         HomeChannels(context).sync(lib.favorites, lib.groupOrder)
     }
 

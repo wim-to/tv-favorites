@@ -1,6 +1,7 @@
 package to.wim.tvfavorites.ui.tv
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -432,9 +433,14 @@ fun TvRowOrderScreen() {
             }
         }
     }
-    // Keeps the remote on the row being moved while the list reorders around it.
+    // Back puts the row down. As a BackHandler too: newer Android no longer sends Back as a key.
+    BackHandler(enabled = moving != null) { moving = null }
+    // Keeps the remote on the row being moved while the list reorders around it, and on that
+    // row once it is put down.
+    var lastMoved by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(moving, groups.map { it.serviceId }) {
-        val id = moving ?: groups.firstOrNull()?.serviceId ?: return@LaunchedEffect
+        moving?.let { lastMoved = it }
+        val id = moving ?: lastMoved?.takeIf { it in focus } ?: groups.firstOrNull()?.serviceId ?: return@LaunchedEffect
         withFrameNanos { }
         runCatching { focus[id]?.requestFocus() }
     }

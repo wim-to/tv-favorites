@@ -1,6 +1,7 @@
 package to.wim.tvfavorites.ui.tv
 
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -196,6 +197,9 @@ fun TvHomeScreen(
             }
         }
     }
+
+    // Back puts the card down. As a BackHandler too: newer Android no longer sends Back as a key.
+    BackHandler(enabled = moving != null) { moving = null }
 
     // Keeps the remote on the moving card while the row reorders around it.
     LaunchedEffect(moving, items) {

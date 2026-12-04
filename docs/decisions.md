@@ -2,6 +2,21 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: Fixes from a review of the whole app
+
+A review for security problems and bugs led to these changes. The list stays "not loaded yet"
+until the app knows whether this device shares a list (before, a paired device briefly showed its
+empty local list, which could remove the TV's home screen rows and ignored a service's picked
+app when a tile was opened with the app closed). When the list can't be read, the last list that
+was read stays on screen and the home screen rows are left alone. The phone's screen now handles
+rotation and dark mode itself (`configChanges` on `MainActivity`), so a shared link or a half
+filled-in form survives turning the phone. Rejected for now: saving the whole navigation stack
+(more code for the same result; a restart by the system while the app is in the background
+still returns to the list). Back while moving a card or a row is a `BackHandler`, because newer
+Android no longer sends Back as a key. A favorite's link is only opened when it is a web address
+(`DeepLinks.isWebLink`). Left for the owner to decide: the Nuvio address works as a permanent
+key to the shared list, and the add-on's Worker does not check that key once it is a member.
+
 ## 2026-12-04: The look: grouped tiles, two-column TV pages, the focus as the only accent
 
 The owner prefers the look of his Assistant app (rounded groups of tiles on a slightly lighter

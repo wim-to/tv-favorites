@@ -39,6 +39,9 @@ object DeepLinks {
      * form the service's app understands, the shared link itself, and finally the app's start
      * screen. Without an app ([packageName] null) only the link itself, for any app that takes it.
      */
+    /** A favorite's link is a web address; anything else (a file, another app's scheme) is never opened. */
+    fun isWebLink(url: String): Boolean = url.startsWith("https://") || url.startsWith("http://")
+
     fun plan(url: String, serviceId: String, packageName: String?, override: ServiceOverride?): List<LaunchAttempt> {
         if (packageName == null) return listOf(LaunchAttempt.View(url, null))
         val service = ServiceCatalog.byId(serviceId)
