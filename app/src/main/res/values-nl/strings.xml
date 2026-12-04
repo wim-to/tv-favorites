@@ -83,6 +83,7 @@
     <string name="tv_connect_phone_summary">Toon de code om te scannen met TV Favorites op je telefoon</string>
     <string name="tv_empty_body">Verbind je telefoon en deel daarna series vanuit de streamingapps naar TV Favorites.</string>
     <string name="tv_moving">◀ ▶ om te verplaatsen, OK als je klaar bent</string>
+    <string name="tv_card_hint">Houd OK ingedrukt voor opties</string>
     <string name="tv_pair_steps">Open op je telefoon TV Favorites › Instellingen › Verbinden met tv en scan deze code.</string>
     <string name="tv_pair_note">De favorieten van de telefoon worden aan de lijst van deze tv toegevoegd. Wie de code scant, kan de lijst wijzigen.</string>
     <string name="tv_qr_description">Code om een telefoon te verbinden</string>

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -24,13 +23,13 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import to.wim.tvfavorites.R
+import to.wim.tvfavorites.logic.TilePosition
 import to.wim.tvfavorites.model.Favorite
 
 @Composable
@@ -60,12 +59,12 @@ fun TvDialogFrame(
                         else -> false
                     }
                 }.width(520.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant, TvLook.Card)
                 .padding(28.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             content()
         }
     }
@@ -80,18 +79,21 @@ fun TvActionsDialog(
 ) {
     val first = remember { FocusRequester() }
     TvDialogFrame(title = title, onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TvTileGroup {
             actions.forEachIndexed { index, (label, action) ->
-                Button(
+                TvTile(
+                    position = TilePosition.of(index, actions.size),
+                    title = label,
+                    tone = dialogTileTone(),
                     onClick = {
                         onDismiss()
                         action()
                     },
-                    modifier = Modifier.fillMaxWidth().then(if (index == 0) Modifier.focusRequester(first) else Modifier),
-                ) { Text(label) }
+                    modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                )
             }
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_cancel)) }
         }
+        TvPillButton(stringResource(R.string.action_cancel), onDismiss, tone = dialogTileTone())
     }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 }
@@ -109,8 +111,8 @@ fun TvConfirmDialog(
         Text(body, style = MaterialTheme.typography.bodyLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // Cancel has the focus first: a destructive action is never one click away.
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.focusRequester(cancel)) { Text(stringResource(R.string.action_cancel)) }
-            Button(onClick = onConfirm) { Text(confirm) }
+            TvPillButton(stringResource(R.string.action_cancel), onDismiss, Modifier.focusRequester(cancel), tone = dialogTileTone())
+            TvPillButton(confirm, onConfirm, tone = dialogTileTone())
         }
     }
     LaunchedEffect(Unit) { runCatching { cancel.requestFocus() } }
@@ -141,10 +143,13 @@ fun TvEditDialog(
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { onSave(item.copy(title = title.trim(), description = description.trim())) }, enabled = title.isNotBlank()) {
-                Text(stringResource(R.string.action_save))
-            }
-            OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            TvPillButton(
+                stringResource(R.string.action_save),
+                { onSave(item.copy(title = title.trim(), description = description.trim())) },
+                enabled = title.isNotBlank(),
+                tone = dialogTileTone(),
+            )
+            TvPillButton(stringResource(R.string.action_cancel), onDismiss, tone = dialogTileTone())
         }
     }
 }

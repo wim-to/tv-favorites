@@ -1,7 +1,22 @@
 package to.wim.tvfavorites.ui.tv
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.tv.material3.Border
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,10 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.view.ViewConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.Button
 import androidx.tv.material3.Card
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import androidx.compose.runtime.withFrameNanos
@@ -88,31 +101,61 @@ fun TvHomeScreen(
     }
 
     val items = library?.favorites
+    val canPair = connection !is Connection.Unavailable
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            if (connection !is Connection.Unavailable) {
-                OutlinedButton(onClick = onPair) { Text(stringResource(R.string.tv_connect_phone)) }
+            Icon(
+                painterResource(R.drawable.ic_favorite),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            if (canPair) {
+                TvPillButton(stringResource(R.string.tv_connect_phone), onPair, icon = R.drawable.ic_qr_code)
                 Spacer(Modifier.width(12.dp))
             }
-            OutlinedButton(onClick = onSettings) { Text(stringResource(R.string.settings_title)) }
+            TvPillButton(stringResource(R.string.settings_title), onSettings, icon = R.drawable.ic_settings)
         }
         when {
-            items == null -> Text(stringResource(R.string.loading), Modifier.padding(48.dp))
-            items.isEmpty() -> TvEmpty(onPair = onPair, canPair = connection !is Connection.Unavailable)
+            items == null ->
+                Text(
+                    stringResource(R.string.loading),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(48.dp),
+                )
+            items.isEmpty() -> TvEmpty(onPair = onPair, canPair = canPair)
             else -> {
                 val rows = listOf(ChannelPlan.ALL to (stringResource(R.string.tv_row_all) to Ordering.sorted(items))) +
                     Ordering.groups(items, order = library?.groupOrder.orEmpty()).map { it.serviceId to (it.name to it.items) }
-                LazyColumn(contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                LazyColumn(contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(rows, key = { it.first }) { (rowKey, row) ->
                         val (name, list) = row
                         Column {
-                            Text(name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 48.dp, bottom = 8.dp))
+                            Row(
+                                Modifier.padding(start = 48.dp, end = 48.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    pluralStringResource(R.plurals.favorites_count, list.size, list.size),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 2.dp),
+                                )
+                            }
                             LazyRow(
-                                contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
+                                contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                             ) {
                                 items(list, key = { it.id }) { item ->
@@ -205,10 +248,17 @@ private fun TvFavoriteCard(
     // OK on the remote is handled here, not by the card: a long press opens the actions once,
     // and letting go of OK afterwards neither opens the favorite nor presses a button in them.
     val press = remember { LongPressDetector(ViewConfiguration.getLongPressTimeout().toLong()) }
-    Column(Modifier.width(240.dp)) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.width(CardWidth)) {
         Card(
             onClick = onClick,
             onLongClick = onLongClick,
+            interactionSource = interactions,
+            shape = CardDefaults.shape(CardShape),
+            scale = CardDefaults.scale(focusedScale = 1.08f),
+            border = CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, scheme.primary), shape = CardShape)),
             modifier =
                 modifier
                     .onPreviewKeyEvent { event ->
@@ -227,25 +277,58 @@ private fun TvFavoriteCard(
                         true
                     }.onFocusChanged { if (!it.isFocused) press.reset() }
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .then(if (moving) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier),
+                    .aspectRatio(16f / 9f),
         ) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(tileTone()), contentAlignment = Alignment.Center) {
                 val picture = item.imageUrl
                 if (picture.isNotBlank()) {
                     AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 } else {
-                    Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, modifier = Modifier.padding(12.dp))
+                    Text(
+                        item.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+                if (moving) {
+                    // The card is picked up: it moves left and right with the remote.
+                    Box(
+                        Modifier.fillMaxSize().background(scheme.scrim.copy(alpha = 0.5f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(48.dp).background(scheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(
+                                painterResource(R.drawable.ic_swap_vert),
+                                contentDescription = null,
+                                tint = scheme.onPrimary,
+                                modifier = Modifier.size(28.dp).rotate(90f),
+                            )
+                        }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
         // Fixed lines, so the row keeps one height while it scrolls.
-        Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
-            if (moving) stringResource(R.string.tv_moving) else "",
+            item.title,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (focused) scheme.onSurface else scheme.onSurfaceVariant,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            when {
+                moving -> stringResource(R.string.tv_moving)
+                focused -> stringResource(R.string.tv_card_hint)
+                else -> ""
+            },
             style = MaterialTheme.typography.bodySmall,
-            color = if (moving) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (moving) scheme.primary else scheme.onSurfaceVariant,
             maxLines = 1,
             minLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -259,15 +342,41 @@ private fun TvEmpty(
     canPair: Boolean,
 ) {
     Column(Modifier.fillMaxSize().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall)
+        Box(
+            Modifier.size(width = 280.dp, height = 150.dp).background(tileTone(), TvLook.Card),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ill_connect),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(width = 180.dp, height = 110.dp),
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            stringResource(R.string.empty_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+        )
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.tv_empty_body), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.tv_empty_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 520.dp),
+        )
         if (canPair) {
             Spacer(Modifier.height(24.dp))
-            Button(onClick = onPair) { Text(stringResource(R.string.tv_connect_phone)) }
+            TvPillButton(stringResource(R.string.tv_connect_phone), onPair, icon = R.drawable.ic_qr_code)
         }
     }
 }
+
+private val CardWidth = 208.dp
+private val CardShape = RoundedCornerShape(16.dp)
 
 /** The remote's OK button (or Enter on a keyboard). */
 internal fun KeyEvent.isOk(): Boolean = key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter

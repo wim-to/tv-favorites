@@ -43,6 +43,7 @@ import to.wim.tvfavorites.data.await
 import to.wim.tvfavorites.logic.Pairing
 import to.wim.tvfavorites.ui.theme.AppearanceSettings
 import to.wim.tvfavorites.ui.theme.ExpandableSetting
+import to.wim.tvfavorites.ui.theme.HeroCard
 import to.wim.tvfavorites.ui.theme.SettingItem
 import to.wim.tvfavorites.ui.theme.SettingsBlock
 import to.wim.tvfavorites.ui.theme.SettingsFooter
@@ -95,26 +96,35 @@ fun SettingsScreen(
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
     ) {
-        item {
+        when (connection) {
+            Connection.Unavailable -> Unit
+            Connection.Local ->
+                item {
+                    HeroCard(
+                        illustration = painterResource(R.drawable.ill_connect),
+                        title = stringResource(R.string.pair_title),
+                        summary = stringResource(if (busy) R.string.pair_busy else R.string.pair_summary),
+                        enabled = !busy,
+                        onClick = ::scan,
+                    )
+                }
+            is Connection.Shared ->
+                item {
+                    HeroCard(
+                        illustration = painterResource(R.drawable.ill_connect),
+                        title = stringResource(R.string.paired_title),
+                        summary = stringResource(R.string.paired_summary),
+                        enabled = !busy,
+                        onClick = ::scan,
+                    )
+                }
+        }
+        if (connection != Connection.Local) item {
             SettingsSection(stringResource(R.string.section_connection)) {
                 when (val current = connection) {
                     Connection.Unavailable -> SettingsBlock { Text(stringResource(R.string.sync_unavailable), style = MaterialTheme.typography.bodyMedium) }
-                    Connection.Local ->
-                        SettingItem(
-                            title = stringResource(R.string.pair_title),
-                            summary = stringResource(if (busy) R.string.pair_busy else R.string.pair_summary),
-                            onClick = ::scan,
-                            enabled = !busy,
-                            icon = painterResource(R.drawable.ic_qr_code),
-                        )
+                    Connection.Local -> Unit
                     is Connection.Shared -> {
-                        SettingItem(
-                            title = stringResource(R.string.paired_title),
-                            summary = stringResource(R.string.paired_summary),
-                            onClick = ::scan,
-                            enabled = !busy,
-                            icon = painterResource(R.drawable.ic_tv),
-                        )
                         val nuvioTitle = stringResource(R.string.nuvio_title)
                         val nuvioAddress = NuvioAddon.address(current.household)
                         ExpandableSetting(

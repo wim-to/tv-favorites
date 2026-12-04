@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,6 +67,8 @@ import to.wim.tvfavorites.logic.SharedLink
 import to.wim.tvfavorites.logic.SharedText
 import to.wim.tvfavorites.model.Favorite
 import to.wim.tvfavorites.ui.theme.DragHandle
+import to.wim.tvfavorites.ui.theme.TileGroup
+import to.wim.tvfavorites.ui.theme.groupTile
 import to.wim.tvfavorites.ui.theme.EmptyState
 import to.wim.tvfavorites.ui.theme.ReorderableColumn
 import to.wim.tvfavorites.ui.theme.SkeletonBlock
@@ -94,7 +98,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold) },
                 actions = {
                     IconButton(onClick = onSettings) {
                         Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings_title))
@@ -134,13 +138,14 @@ fun HomeScreen(
                                     group.name,
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
+                                    modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
                                 )
                                 FavoriteRows(group.items, showService = false, onEdit = onEdit) { from, to ->
                                     app.library.moveWithin(group.serviceId, from, to)
                                 }
                             }
                         } else {
+                            Spacer(Modifier.height(8.dp))
                             FavoriteRows(Ordering.sorted(items), showService = true, onEdit = onEdit) { from, to -> app.library.move(from, to) }
                         }
                     }
@@ -166,16 +171,18 @@ private fun FavoriteRows(
     onEdit: (Favorite) -> Unit,
     onMove: (Int, Int) -> Unit,
 ) {
-    ReorderableColumn(items = items, key = { it.id }, onMove = onMove) { item ->
-        val supporting = if (showService) ServiceCatalog.nameOf(item.serviceId) else ""
-        ListItem(
-            headlineContent = { Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            supportingContent = supporting.takeIf { it.isNotEmpty() }?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-            leadingContent = { Thumbnail(item) },
-            trailingContent = { DragHandle(handleModifier) },
-            colors = ListItemDefaults.colors(containerColor = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface),
-            modifier = Modifier.clickable { onEdit(item) },
-        )
+    TileGroup {
+        ReorderableColumn(items = items, key = { it.id }, onMove = onMove) { item ->
+            val supporting = if (showService) ServiceCatalog.nameOf(item.serviceId) else ""
+            ListItem(
+                headlineContent = { Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                supportingContent = supporting.takeIf { it.isNotEmpty() }?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                leadingContent = { Thumbnail(item) },
+                trailingContent = { DragHandle(handleModifier) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.padding(vertical = 1.dp).groupTile(tone(isDragging)).clickable { onEdit(item) },
+            )
+        }
     }
 }
 

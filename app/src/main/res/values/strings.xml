@@ -84,6 +84,7 @@
     <string name="tv_connect_phone_summary">Show the code to scan with TV Favorites on your phone</string>
     <string name="tv_empty_body">Connect your phone, then share shows from its streaming apps to TV Favorites.</string>
     <string name="tv_moving">◀ ▶ to move, OK when done</string>
+    <string name="tv_card_hint">Hold OK for options</string>
     <string name="tv_pair_steps">On your phone, open TV Favorites › Settings › Connect to TV and scan this code.</string>
     <string name="tv_pair_note">The phone’s favorites are added to this TV’s list. Anyone who scans the code can change the list.</string>
     <string name="tv_qr_description">Code to connect a phone</string>

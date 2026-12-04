@@ -9,8 +9,24 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
 - Signature element: the services' own pictures of the shows, always landscape (16:9). On the
   phone a 16:9 thumbnail in each row, on the TV
   16:9 cards in rows ("All", then one per service), as on the Android TV home screen.
-- The TV is always dark and uses TV Material (focus scale and glow) for everything you can focus;
-  text fields and dialogs reuse Material 3 with the same colours.
-- Reordering on the TV has no drag handle: long press › Move, then ◀ ▶ and OK (the card shows a
-  border and the hint while it moves).
+- The TV is always dark and uses TV Material for everything you can focus; text fields and dialogs
+  reuse Material 3 with the same colours.
+- Grouped tiles, on the TV and on the phone: settings and lists are tiles one tone above the
+  background (`surfaceContainer`), 2 dp apart, in a group with 20 dp outer and 4 dp inner corners,
+  under a section header in the primary colour. Titles of pages are semibold.
+- On the TV the remote's focus is the only filled accent: the focused tile or button takes the
+  primary colour, becomes fully round and grows a little (3 %). Nothing else on a page is filled
+  with the primary colour.
+- TV pages below the home screen have two columns inside the overscan margin (48 × 27 dp): the
+  title and what the page is about on the left (372 dp), the tiles on the right. Above 1.3× text
+  size they become one scrolling column.
+- The connection with the phone is the one illustrated card: on the TV's Settings (left column,
+  opens the code to scan) and at the top of the phone's Settings (`primaryContainer`, 28 dp
+  corners). The same drawing is on the TV's empty home screen.
+- TV home screen: the bare heart and the app's name on the left, "Connect phone" and "Settings" as
+  pill buttons on the right. Each row has its name and its number of favorites. Cards are 208 dp
+  wide with 16 dp corners; the focused card grows 8 % with a 3 dp ring in the primary colour, its
+  title turns brighter and the line under it says "Hold OK for options".
+- Reordering on the TV has no drag handle: long press › Move, then ◀ ▶ and OK (the card shows two
+  arrows over its picture and the hint while it moves).
 - Icons are Material's (filled) paths as vector drawables, as there is no icon library.

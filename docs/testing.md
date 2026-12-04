@@ -51,7 +51,8 @@ screen and which item has the focus with `uiautomator` (`scripts/emulator_ui.py`
   on an emulator, and the dialog that opens on a service), "Home screen rows", Back to the home screen;
 - Dutch as the app's language (empty screen and Settings);
 - a list with three favorites in two services: the rows "All", "VRT MAX" and "VTM GO", and the
-  remote moving down from Settings to a card in the last row;
+  remote moving down from Settings to a card in the last row; each row shows its number of
+  favorites and the card with the focus says "Hold OK for options";
 - the order of the rows: pick a row up with OK, move it down, put it down; the new order is stored;
 - the largest font size: the remote still reaches Settings and its pages;
 - no crash or freeze in the log, and the app still runs at the end.
