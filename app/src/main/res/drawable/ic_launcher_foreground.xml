@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TV Favorites: a heart with a play button (DESIGN.md "This app"). Heart gradient #FF7AA8 → #E83A7A
-     → #A82BC4, white play button (slightly rounded corners). The group gives the shared icon padding. -->
+<!-- TV Favorites: a heart with a play button (docs/design.md). Heart gradient #FF7AA8 → #E83A7A
+     → #A82BC4, white play button (slightly rounded corners). The group gives the icon its padding. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"

@@ -240,7 +240,7 @@ private fun TvFavoriteCard(
             }
         }
         Spacer(Modifier.height(8.dp))
-        // Fixed lines, so the row keeps one height while it scrolls (DESIGN.md).
+        // Fixed lines, so the row keeps one height while it scrolls.
         Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
             if (moving) stringResource(R.string.tv_moving) else "",
