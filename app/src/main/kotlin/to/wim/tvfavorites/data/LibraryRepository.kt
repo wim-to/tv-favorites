@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import to.wim.tvfavorites.logic.Draft
+import to.wim.tvfavorites.logic.FavoriteLimits
 import to.wim.tvfavorites.logic.Household
 import to.wim.tvfavorites.logic.Joining
 import to.wim.tvfavorites.logic.Ordering
@@ -188,6 +189,7 @@ class LibraryRepository(
      * On the phone: joins the TV's household from its QR code. Favorites that were on this phone
      * only are added to the TV's list, without duplicates. A phone that was sharing another TV's
      * list brings nothing along: that list belongs to the other TV's household and stays there.
+     * A join that stopped halfway before (this phone is a member already) is finished here.
      */
     suspend fun join(household: Household) {
         val db = firestore() ?: throw SyncProblem("Sync is not available in this build")
@@ -228,7 +230,8 @@ class LibraryRepository(
     private suspend fun copyLocalInto(target: CloudLibraryStore) {
         val mine = local.library.value
         if (mine.favorites.isEmpty() && mine.overrides.isEmpty() && mine.groupOrder.isEmpty()) return
-        target.add(mine.favorites)
+        // One favorite the shared list refuses would stop the whole copy: it is left out.
+        target.add(FavoriteLimits.fitting(mine.favorites))
         mine.overrides.forEach { (k, v) -> target.setOverride(k, v) }
         if (mine.groupOrder.isNotEmpty()) target.setGroupOrder(mine.groupOrder)
     }

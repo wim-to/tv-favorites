@@ -33,6 +33,8 @@
     <string name="field_description">Beschrijving</string>
     <string name="field_link">Link</string>
     <string name="field_picture">Afbeelding (link)</string>
+    <string name="title_too_long">Gebruik hoogstens 500 tekens voor de titel</string>
+    <string name="link_too_long">Gebruik een link van hoogstens 2000 tekens</string>
     <string name="group_order_title">Volgorde van diensten</string>
     <string name="group_order_summary">De volgorde van de groepen en van de rijen op de tv</string>
     <string name="group_order_body">Ook de volgorde van de rijen op je tv, na “Alle”.</string>

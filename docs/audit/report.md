@@ -6,7 +6,7 @@ Full audit of TV Favorites, 2026-12-04. Areas: functional bugs, visual bugs, arc
 | --- | --- | --- | --- |
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
-| Medium | 6 | 1 | 5 |
+| Medium | 6 | 3 | 3 |
 | Low | 10 | 1 | 9 |
 
 # Findings
@@ -15,8 +15,8 @@ Details of each finding (what happens, how it is reached, evidence) are in `docs
 
 | Id | Title | Severity | Evidence | Status | Note |
 | --- | --- | --- | --- | --- | --- |
-| TVF-01 | Joining a TV can fail for good after a half-done join (`set` on an existing member doc is refused) | Medium | CONFIRMED (mechanism), trigger SUSPECTED | **PROPOSAL** | see proposals |
-| TVF-02 | App has no length limits, rules reject title > 500 / url > 2000; one bad favorite blocks a whole batch | Medium | CONFIRMED | **PROPOSAL** | see proposals |
+| TVF-01 | Joining a TV can fail for good after a half-done join (`set` on an existing member doc is refused) | Medium | CONFIRMED (mechanism), trigger SUSPECTED | **FIXED** | in the app, tests added |
+| TVF-02 | App has no length limits, rules reject title > 500 / url > 2000; one bad favorite blocks a whole batch | Medium | CONFIRMED | **FIXED** | tests added |
 | TVF-03 | Home screen refresh job deletes the approved rows when the list can't be read | Medium | CONFIRMED (code path) | **FIXED** | test added |
 | TVF-04 | Join/leave/create await server acknowledgement: hang offline with no feedback | Medium | SUSPECTED | **OPEN** | Suspected: needs a device offline |
 | TVF-05 | Moving a card out of the visible part of a row drops the remote's focus | Medium | SUSPECTED | **OPEN** | Suspected: needs a TV |
@@ -34,9 +34,9 @@ Details of each finding (what happens, how it is reached, evidence) are in `docs
 
 # Proposals
 
-- **TVF-01, pairing can fail for good after a half-done join.** The member record is written first; if the app is closed before the rest, scanning the same QR again is refused by the rules (a member record can't be written twice). Proposed: treat "already a member" as joined in the app, or allow rewriting your own member record with the same key in `firestore.rules`. The second is a rules change that has to be deployed by hand.
-- **TVF-02, a title over 500 or a link over 2,000 characters is refused by the rules, and one such favorite blocks the whole copy to a TV.** Proposed: the same limits in the Add and Edit forms, and skip a too-long favorite when copying.
-- **TVF-06, anyone with the app's key can fill the database with empty households.** Proposed: turn on Firebase App Check and add size limits to the settings documents. Needs the Firebase console.
+TVF-01 and TVF-02 were approved and built on 2026-12-04 (`docs/decisions.md`).
+
+- **TVF-06, anyone with the app's key can fill the database with empty households.** Proposed: turn on Firebase App Check and add size limits to the settings documents. Approved, but not built, because neither can be done from the code alone. App Check can only vouch for an app installed from Google Play, and this app is installed from the APK on GitHub; it also has to be switched on in the Firebase console. The size limits are a change to `firestore.rules`, which are deployed by hand and can't be tested in this repository, and on their own they would not stop someone from filling the database with households and favorites. What is needed first: publishing through Google Play (then App Check works), and tested rules that deploy automatically (TVF-15). Until then: a budget alert in the Firebase console.
 
 # Visual pass
 

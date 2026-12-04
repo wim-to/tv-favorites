@@ -29,6 +29,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import to.wim.tvfavorites.R
+import to.wim.tvfavorites.logic.FavoriteLimits
 import to.wim.tvfavorites.logic.TilePosition
 import to.wim.tvfavorites.model.Favorite
 
@@ -127,11 +128,19 @@ fun TvEditDialog(
 ) {
     var title by remember { mutableStateOf(item.title) }
     var description by remember { mutableStateOf(item.description) }
+    val titleTooLong = FavoriteLimits.titleTooLong(title)
     TvDialogFrame(title = stringResource(R.string.edit_title), onDismiss = onDismiss) {
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
             label = { androidx.compose.material3.Text(stringResource(R.string.field_title)) },
+            isError = titleTooLong,
+            supportingText =
+                if (titleTooLong) {
+                    { androidx.compose.material3.Text(stringResource(R.string.title_too_long)) }
+                } else {
+                    null
+                },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -146,7 +155,7 @@ fun TvEditDialog(
             TvPillButton(
                 stringResource(R.string.action_save),
                 { onSave(item.copy(title = title.trim(), description = description.trim())) },
-                enabled = title.isNotBlank(),
+                enabled = title.isNotBlank() && !titleTooLong,
                 tone = dialogTileTone(),
             )
             TvPillButton(stringResource(R.string.action_cancel), onDismiss, tone = dialogTileTone())
