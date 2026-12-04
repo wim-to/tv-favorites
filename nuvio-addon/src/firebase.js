@@ -9,6 +9,14 @@ const IDENTITY_KEY = "identity";
 
 export class AccessDenied extends Error {}
 
+/** Compares two strings without stopping at the first difference. */
+export function sameText(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  let difference = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) difference |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return difference === 0;
+}
+
 export class HouseholdReader {
   /**
    * @param {{apiKey: string, projectId: string, kv: KVNamespace, fetch?: typeof fetch}} options
@@ -24,14 +32,30 @@ export class HouseholdReader {
 
   /** The favorites (Firestore documents) and the service order of a household. */
   async read({ householdId, joinKey }) {
-    try {
-      return await this.readAsMember(householdId);
-    } catch (e) {
-      if (!(e instanceof AccessDenied)) throw e;
+    // The add-on has one identity for every household it serves, and it stays a member once it has
+    // joined. So being a member proves nothing about the caller: the key in the address is checked
+    // on every request, against the key this identity joined with.
+    const joinedWith = await this.joinedWith(householdId);
+    if (joinedWith === null) {
+      // Not a member yet (or the identity is new): join with the key, which the rules check.
+      await this.join(householdId, joinKey);
+    } else if (!sameText(joinedWith, joinKey)) {
+      throw new AccessDenied("Wrong household or key");
     }
-    // Not a member yet (or the identity is new): join with the key, then read again.
-    await this.join(householdId, joinKey);
     return this.readAsMember(householdId);
+  }
+
+  /** The join key in this identity's member document, or null when it is not a member. */
+  async joinedWith(householdId) {
+    const { uid } = await this.identity();
+    let member;
+    try {
+      member = await this.get(`${this.documents()}/households/${householdId}/members/${encodeURIComponent(uid)}`, { allowMissing: true });
+    } catch (e) {
+      if (e instanceof AccessDenied) return null;
+      throw e;
+    }
+    return member?.fields?.key?.stringValue ?? null;
   }
 
   async readAsMember(householdId) {

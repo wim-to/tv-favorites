@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { route } from "../src/worker.js";
-import { AccessDenied, HouseholdReader } from "../src/firebase.js";
+import { AccessDenied, HouseholdReader, sameText } from "../src/firebase.js";
 
 test("routes", () => {
   assert.deepEqual(route(["manifest.json"]), { resource: "manifest" });
@@ -40,6 +40,7 @@ function fakeFirebase() {
       return reply(200, {});
     }
     if (!members.has("worker") || !url.includes("/households/H/")) return reply(403, {});
+    if (url.endsWith("/members/worker")) return reply(200, { fields: { key: { stringValue: "K" } } });
     if (url.includes("/favorites")) {
       return url.includes("pageToken")
         ? reply(200, { documents: [{ name: "x/f2", fields: {} }] })
@@ -71,6 +72,27 @@ test("a wrong key gives no access", async () => {
   const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch: fb.fetch });
   await assert.rejects(reader.read({ householdId: "H", joinKey: "wrong" }), AccessDenied);
   await assert.rejects(reader.read({ householdId: "Other", joinKey: "K" }), AccessDenied);
+});
+
+test("a wrong key gives no access once the add-on is a member", async () => {
+  const fb = fakeFirebase();
+  const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch: fb.fetch });
+  await reader.read({ householdId: "H", joinKey: "K" });
+  const before = fb.calls.length;
+  await assert.rejects(reader.read({ householdId: "H", joinKey: "wrong" }), AccessDenied);
+  await assert.rejects(reader.read({ householdId: "H", joinKey: "" }), AccessDenied);
+  // Refused before anything of the list is read.
+  assert.equal(fb.calls.slice(before).some((c) => c.includes("/favorites") || c.includes("/settings/")), false);
+  // The right key still works.
+  assert.equal((await reader.read({ householdId: "H", joinKey: "K" })).documents.length, 2);
+});
+
+test("keys are compared whole", () => {
+  assert.equal(sameText("abc", "abc"), true);
+  assert.equal(sameText("abc", "abd"), false);
+  assert.equal(sameText("abc", "abcd"), false);
+  assert.equal(sameText("", "abc"), false);
+  assert.equal(sameText(undefined, undefined), false);
 });
 
 test("a stored identity is reused after a restart", async () => {

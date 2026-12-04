@@ -2,6 +2,16 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: The Nuvio address is called what it is, and the add-on checks its key every time
+
+The Nuvio add-on address holds the household id and join key, the same as the TV's pairing code,
+so it gives full access to the list and can't be replaced (a household's key never changes).
+The note under the address said only "can see your list". It now says the address lets someone
+see and change the list and never changes. Owner's choice: wording only, no way to replace the
+key. The add-on's Worker has one Firebase identity that stays a member of every household it
+joined, so after the first request the household id alone was enough to read a list. It now
+compares the key in the address with the key in its own member document on every request.
+
 ## 2026-12-04: Fixes from a review of the whole app
 
 A review for security problems and bugs led to these changes. The list stays "not loaded yet"
