@@ -79,3 +79,8 @@ test("service names", () => {
   assert.equal(nameOf("vrtmax"), "VRT MAX");
   assert.equal(nameOf("example.org"), "example.org");
 });
+
+test("an id with a broken % finds nothing", () => {
+  assert.deepEqual(streams("tvfav:%zz", []), streams("tvfav:none", []));
+  assert.equal(meta("tvfav:%zz", []), meta("tvfav:none", []));
+});

@@ -13,6 +13,9 @@ test("routes", () => {
   assert.equal(route(["catalog", "movie", "all"]), null);
   assert.equal(route(["other", "movie", "x.json"]), null);
   assert.equal(route([]), null);
+  // A "%" that starts no valid code used to stop the Worker with an error.
+  assert.equal(route(["stream", "movie", "tvfav%zz.json"]), null);
+  assert.equal(route(["catalog", "movie", "all", "skip=%E0%A4%A.json"]), null);
 });
 
 /** A fake Firebase: one household "H" with key "K"; members can list its favorites. */
