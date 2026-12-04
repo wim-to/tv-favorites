@@ -45,7 +45,7 @@ class InitializeProgramsReceiver : BroadcastReceiver() {
         HomeChannels.schedule(context)
         context.app.scope.launch {
             val library = withTimeoutOrNull(8_000) { context.app.library.library.filterNotNull().first() }
-            library?.let { HomeChannels(context).sync(it.favorites, it.groupOrder) }
+            if (context.app.library.problem.value == null) library?.let { HomeChannels(context).sync(it.favorites, it.groupOrder) }
             pending.finish()
         }
     }

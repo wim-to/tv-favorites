@@ -83,6 +83,7 @@
     <string name="tv_connect_phone_summary">Den Code zeigen, den du mit TV Favorites auf dem Handy scannst</string>
     <string name="tv_empty_body">Verbinde dein Handy und teile dann Sendungen aus den Streaming-Apps mit TV Favorites.</string>
     <string name="tv_moving">◀ ▶ zum Verschieben, OK zum Beenden</string>
+    <string name="tv_card_hint">OK gedrückt halten für Optionen</string>
     <string name="tv_pair_steps">Öffne auf dem Handy TV Favorites › Einstellungen › Mit Fernseher verbinden und scanne diesen Code.</string>
     <string name="tv_pair_note">Die Favoriten des Handys kommen zur Liste dieses Fernsehers dazu. Wer den Code scannt, kann die Liste ändern.</string>
     <string name="tv_qr_description">Code zum Verbinden eines Handys</string>

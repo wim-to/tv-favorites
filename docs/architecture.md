@@ -36,7 +36,8 @@ app/src/main/kotlin/to/wim/tvfavorites/
     SettingsStore         DataStore: backed_up_settings and device_state.
   launch/               Launcher (intents, following DeepLinks), OpenFavoriteActivity (home screen tiles).
   tv/                   HomeChannels (TvContract rows), HomeChannelsJob, InitializeProgramsReceiver.
-  ui/                   MainActivity, phone/ screens, tv/ screens, theme/ (design kit).
+  ui/                   MainActivity, phone/ screens, tv/ screens (tv/TvKit.kt: the TV's tiles,
+                        buttons and page layout), theme/ (design kit).
 firebase/               Firestore rules and config (deployed with the Firebase CLI).
 nuvio-addon/            The Nuvio add-on: a Cloudflare Worker (plain JavaScript, `node --test`).
 scripts/                Release helpers (Python/Java) and the emulator tests (emulator-flows.sh,

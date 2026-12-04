@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -68,21 +69,34 @@ class LibraryRepository(
             }.distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, Connection.Local)
 
-    private val store: StateFlow<LibraryStore> =
-        connection
+    /**
+     * Where the list lives. Null until the stored settings have said whether this device shares
+     * a list: [connection] starts as "local" before that, and the local list of a paired device
+     * is empty, which must never be shown or acted on as if it were the real list.
+     */
+    private val store: StateFlow<LibraryStore?> =
+        settings.device
+            .map { d -> if (firestore() != null && d.household != null) Connection.Shared(d.household) else Connection.Local }
+            .distinctUntilChanged()
             .map { c -> storeFor(c) }
-            .stateIn(scope, SharingStarted.Eagerly, local)
+            .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** The last list that was really read, shown again when reading fails later. */
+    @Volatile private var lastRead: Library? = null
 
     /** Null until the list has loaded for the first time. */
     val library: StateFlow<Library?> =
         store
+            .filterNotNull()
             .flatMapLatest { s ->
                 s.library
-                    .onEach { _problem.value = null }
-                    .catch { e ->
+                    .onEach {
+                        _problem.value = null
+                        lastRead = it
+                    }.catch { e ->
                         Log.w(TAG, "List could not be read", e)
                         _problem.value = e.message ?: e.javaClass.simpleName
-                        emit(Library())
+                        emit(lastRead ?: Library())
                     }
             }.stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -94,9 +108,8 @@ class LibraryRepository(
     private fun current(): List<Favorite> = library.value?.favorites.orEmpty()
 
     private fun launchChange(block: suspend LibraryStore.() -> Unit) {
-        val target = store.value
         scope.launch {
-            runCatching { target.block() }.onFailure { e ->
+            runCatching { store.filterNotNull().first().block() }.onFailure { e ->
                 Log.w(TAG, "Change failed", e)
                 _problem.value = e.message ?: e.javaClass.simpleName
             }

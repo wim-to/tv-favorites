@@ -14,4 +14,13 @@ object AppShapes {
 
     /** Rows and cards inside a list. */
     val Item: Shape = RoundedCornerShape(20.dp)
+
+    /** A tile inside a group; the group itself has the corners of [Item]. */
+    val Tile: Shape = RoundedCornerShape(4.dp)
+
+    /** The gap between two tiles of a group. */
+    val TileGap = 2.dp
+
+    /** The card at the top of a page. */
+    val Hero: Shape = RoundedCornerShape(28.dp)
 }

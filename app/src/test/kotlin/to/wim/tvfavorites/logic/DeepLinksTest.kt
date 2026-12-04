@@ -88,4 +88,14 @@ class DeepLinksTest {
         assertEquals("https://www.youtube.com/watch?v=abcdefgh", youtubeLink("https://www.youtube.com/shorts/abcdefgh"))
         assertEquals("https://www.netflix.com/title/80100172", netflixLink("https://www.netflix.com/be-nl/watch/80100172?trackId=1"))
     }
+
+    @Test
+    fun `only web addresses count as a favorite's link`() {
+        assertEquals(true, DeepLinks.isWebLink("https://www.vrt.be/vrtmax/a-z/thuis/"))
+        assertEquals(true, DeepLinks.isWebLink("http://example.com/show"))
+        assertEquals(false, DeepLinks.isWebLink("file:///sdcard/secret.txt"))
+        assertEquals(false, DeepLinks.isWebLink("intent://scan/#Intent;scheme=zxing;end"))
+        assertEquals(false, DeepLinks.isWebLink("content://media/external/file/1"))
+        assertEquals(false, DeepLinks.isWebLink(""))
+    }
 }

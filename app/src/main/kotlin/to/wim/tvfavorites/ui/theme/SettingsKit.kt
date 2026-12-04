@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
@@ -27,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -37,6 +40,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +49,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import to.wim.tvfavorites.R
@@ -63,6 +71,32 @@ import to.wim.tvfavorites.R
 
 /** Readable width of the settings list on wide windows (tablets, landscape, desktop). */
 private val SettingsMaxWidth = 640.dp
+
+/** True inside a [SettingsSection], where rows are tiles of one group. */
+private val LocalInGroup = compositionLocalOf { false }
+
+/** One tile of a group: the group rounds the outer corners, the tile its own inner ones. */
+@Composable
+fun Modifier.groupTile(tone: Color = MaterialTheme.colorScheme.surfaceContainer): Modifier =
+    clip(AppShapes.Tile).background(tone)
+
+/** A group of tiles: [AppShapes.TileGap] apart, with the group's outer corners. */
+@Composable
+fun TileGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalInGroup provides true) {
+        Column(
+            modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(AppShapes.Item),
+            verticalArrangement = Arrangement.spacedBy(AppShapes.TileGap),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun tileColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
 
 /**
  * The settings screen: a large top app bar that collapses on scroll, over one list of
@@ -85,7 +119,7 @@ fun SettingsScaffold(
         snackbarHost = snackbarHost,
         topBar = {
             LargeTopAppBar(
-                title = { Text(title) },
+                title = { Text(title, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = backLabel)
@@ -115,8 +149,8 @@ fun SettingsScaffold(
 }
 
 /**
- * A group of related settings under a section header (Title Small in the primary colour).
- * Its rows are [SwitchSetting], [SettingItem], [ExpandableSetting] and [SettingsBlock].
+ * A group of related settings under a section header (Title Small in the primary colour), shown
+ * as tiles of one rounded group. Its rows are [SwitchSetting], [SettingItem], [ExpandableSetting] and [SettingsBlock].
  */
 @Composable
 fun SettingsSection(
@@ -131,10 +165,10 @@ fun SettingsSection(
             color = MaterialTheme.colorScheme.primary,
             modifier =
                 Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)
+                    .padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 8.dp)
                     .semantics { heading() },
         )
-        content()
+        TileGroup(content = content)
     }
 }
 
@@ -147,8 +181,13 @@ fun SettingsBlock(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val inGroup = LocalInGroup.current
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(if (inGroup) Modifier.groupTile() else Modifier.padding(horizontal = 16.dp))
+                .padding(horizontal = 16.dp, vertical = if (inGroup) 16.dp else 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
@@ -166,11 +205,12 @@ fun SwitchSetting(
     warning: String? = null,
     onWarningClick: (() -> Unit)? = null,
 ) {
-    Column {
+    Column(Modifier.groupTile()) {
         ListItem(
             headlineContent = { Text(title) },
             supportingContent = summary?.let { { Text(it) } },
             leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
+            colors = tileColors(),
             trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
             modifier =
                 Modifier.toggleable(
@@ -213,7 +253,8 @@ fun SettingItem(
         supportingContent = summary?.let { { Text(it) } },
         leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
         trailingContent = trailing,
-        modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        colors = tileColors(),
+        modifier = Modifier.groupTile().clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     )
 }
 
@@ -232,10 +273,11 @@ fun ExpandableSetting(
     var expanded by rememberSaveable(key) { mutableStateOf(initiallyExpanded) }
     val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
     val stateText = stringResource(if (expanded) R.string.section_expanded else R.string.section_collapsed)
-    Column {
+    Column(Modifier.groupTile()) {
         ListItem(
             headlineContent = { Text(title) },
             supportingContent = summary?.let { { Text(it) } },
+            colors = tileColors(),
             trailingContent = {
                 Icon(
                     painter = painterResource(R.drawable.ic_expand_more),
@@ -297,6 +339,36 @@ fun AppearanceSettings(
             checked = dynamicColor,
             onCheckedChange = onDynamicColorChange,
         )
+    }
+}
+
+/**
+ * The card at the top of a page for its main thing: an illustration, what it is and, when
+ * [onClick] is given, the one action that belongs to it.
+ */
+@Composable
+fun HeroCard(
+    illustration: Painter,
+    title: String,
+    summary: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(AppShapes.Hero)
+            .background(scheme.primaryContainer)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(illustration, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.height(72.dp).padding(bottom = 12.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = scheme.onPrimaryContainer)
+        Text(summary, style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimaryContainer)
     }
 }
 

@@ -1,51 +1,53 @@
 package to.wim.tvfavorites.ui.tv
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.Button
-import androidx.tv.material3.ListItem
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -54,25 +56,33 @@ import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
 import to.wim.tvfavorites.launch.Launcher
-import to.wim.tvfavorites.logic.InstalledApp
 import to.wim.tvfavorites.logic.ChannelPlan
+import to.wim.tvfavorites.logic.DeepLinks
+import to.wim.tvfavorites.logic.InstalledApp
 import to.wim.tvfavorites.logic.NuvioAddon
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.Pairing
 import to.wim.tvfavorites.logic.ServiceCatalog
+import to.wim.tvfavorites.logic.TilePosition
 import to.wim.tvfavorites.model.ServiceOverride
 import to.wim.tvfavorites.tv.HomeChannels
-import to.wim.tvfavorites.ui.theme.rememberAppVersion
 
+/** A QR code on white, in a card: a camera needs the contrast. */
 @Composable
-private fun TvPage(
-    title: String,
-    content: @Composable () -> Unit,
+private fun QrCard(
+    content: String?,
+    description: String,
 ) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 48.dp, vertical = 27.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.size(16.dp))
-        content()
+    Box(
+        Modifier.size(300.dp).background(Color.White, TvLook.Card).padding(16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (content != null) {
+            val bitmap = remember(content) { qrBitmap(content, 512) }
+            Image(bitmap.asImageBitmap(), contentDescription = description, modifier = Modifier.fillMaxSize())
+        } else {
+            Text(stringResource(R.string.tv_qr_waiting), color = Color.Black)
+        }
     }
 }
 
@@ -83,22 +93,17 @@ fun TvPairScreen(onDone: () -> Unit) {
     val connection by app.library.connection.collectAsStateWithLifecycle()
     val household = (connection as? Connection.Shared)?.household
     val done = remember { FocusRequester() }
-    TvPage(stringResource(R.string.tv_connect_phone)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(300.dp).background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(16.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
-                if (household != null) {
-                    val bitmap = remember(household) { qrBitmap(Pairing.qrContent(household), 512) }
-                    Image(bitmap.asImageBitmap(), contentDescription = stringResource(R.string.tv_qr_description), modifier = Modifier.fillMaxSize())
-                } else {
-                    Text(stringResource(R.string.tv_qr_waiting), color = androidx.compose.ui.graphics.Color.Black)
-                }
-            }
-            Column(Modifier.width(480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.tv_pair_steps), style = MaterialTheme.typography.bodyLarge)
-                Text(stringResource(R.string.tv_pair_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = onDone, modifier = Modifier.focusRequester(done)) { Text(stringResource(R.string.action_done)) }
-            }
-        }
+    TvPage(
+        title = stringResource(R.string.tv_connect_phone),
+        side = {
+            Text(stringResource(R.string.tv_pair_steps), style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.tv_pair_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(24.dp))
+            TvPillButton(stringResource(R.string.action_done), onDone, Modifier.focusRequester(done))
+        },
+    ) {
+        QrCard(household?.let { Pairing.qrContent(it) }, stringResource(R.string.tv_qr_description))
     }
     LaunchedEffect(Unit) { runCatching { done.requestFocus() } }
 }
@@ -107,6 +112,44 @@ fun qrBitmap(content: String, size: Int): Bitmap {
     val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, size, size, mapOf(EncodeHintType.MARGIN to 1))
     val pixels = IntArray(size * size) { i -> if (matrix.get(i % size, i / size)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
     return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+}
+
+/** The illustrated card that opens the code to connect a phone; primary while it has the focus. */
+@Composable
+private fun ConnectCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        interactionSource = interactions,
+        shape = ClickableSurfaceDefaults.shape(shape = TvLook.Card),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = tileTone(),
+                contentColor = scheme.onSurface,
+                focusedContainerColor = scheme.primary,
+                focusedContentColor = scheme.onPrimary,
+                pressedContainerColor = scheme.primary,
+                pressedContentColor = scheme.onPrimary,
+            ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = TvLook.FOCUS_SCALE),
+    ) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(
+                painterResource(R.drawable.ill_connect),
+                contentDescription = null,
+                tint = if (focused) scheme.onPrimary else scheme.primary,
+                modifier = Modifier.padding(bottom = 14.dp).size(width = 150.dp, height = 92.dp),
+            )
+            Text(stringResource(R.string.tv_connect_phone), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.tv_connect_phone_summary), style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }
 
 @Composable
@@ -122,65 +165,66 @@ fun TvSettingsScreen(
     val library by app.library.library.collectAsStateWithLifecycle()
     val first = remember { FocusRequester() }
     val groupCount = library?.favorites.orEmpty().map { it.serviceId }.distinct().size
-    val version = rememberAppVersion()
-    TvPage(stringResource(R.string.settings_title)) {
-        LazyColumn(Modifier.width(720.dp), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (connection !is Connection.Unavailable) {
-                item {
-                    ListItem(
-                        selected = false,
-                        onClick = onPair,
-                        headlineContent = { Text(stringResource(R.string.tv_connect_phone)) },
-                        supportingContent = { Text(stringResource(R.string.tv_connect_phone_summary)) },
-                        modifier = Modifier.focusRequester(first),
-                    )
-                }
+    val canPair = connection !is Connection.Unavailable
+    val canOrder = groupCount > 1
+    TvPage(
+        title = stringResource(R.string.settings_title),
+        footer = true,
+        side = {
+            if (canPair) {
+                ConnectCard(onPair, Modifier.focusRequester(first))
             } else {
-                item { Text(stringResource(R.string.sync_unavailable), modifier = Modifier.padding(16.dp)) }
-            }
-            item {
-                ListItem(
-                    selected = false,
-                    onClick = onRowOrder,
-                    enabled = groupCount > 1,
-                    headlineContent = { Text(stringResource(R.string.tv_row_order_title)) },
-                    supportingContent = { Text(stringResource(R.string.group_order_summary)) },
-                )
-            }
-            item {
-                ListItem(
-                    selected = false,
-                    onClick = onServices,
-                    headlineContent = { Text(stringResource(R.string.services_title)) },
-                    supportingContent = { Text(stringResource(R.string.services_summary)) },
-                )
-            }
-            item {
-                ListItem(
-                    selected = false,
-                    onClick = onRows,
-                    headlineContent = { Text(stringResource(R.string.tv_rows_title)) },
-                    supportingContent = { Text(stringResource(R.string.tv_rows_summary)) },
-                )
-            }
-            if (connection is Connection.Shared) {
-                item {
-                    ListItem(
-                        selected = false,
-                        onClick = onNuvio,
-                        headlineContent = { Text(stringResource(R.string.nuvio_title)) },
-                        supportingContent = { Text(stringResource(R.string.nuvio_summary)) },
-                    )
-                }
-            }
-            item {
                 Text(
-                    stringResource(R.string.footer, stringResource(R.string.app_name), version),
-                    style = MaterialTheme.typography.bodySmall,
+                    stringResource(R.string.sync_unavailable),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().background(tileTone(), TvLook.Card).padding(22.dp),
                 )
             }
+        },
+    ) {
+        TvSectionHeader(stringResource(R.string.section_favorites))
+        TvTileGroup {
+            TvTile(
+                position = TilePosition.First,
+                title = stringResource(R.string.tv_row_order_title),
+                summary = stringResource(R.string.group_order_summary),
+                icon = R.drawable.ic_swap_vert,
+                end = TileEnd.Chevron,
+                enabled = canOrder,
+                onClick = onRowOrder,
+                // Without a phone to connect, the remote starts on the first tile that can be opened.
+                modifier = if (!canPair && canOrder) Modifier.focusRequester(first) else Modifier,
+            )
+            TvTile(
+                position = TilePosition.Middle,
+                title = stringResource(R.string.services_title),
+                summary = stringResource(R.string.services_summary),
+                icon = R.drawable.ic_apps,
+                end = TileEnd.Chevron,
+                onClick = onServices,
+                modifier = if (!canPair && !canOrder) Modifier.focusRequester(first) else Modifier,
+            )
+            TvTile(
+                position = TilePosition.Last,
+                title = stringResource(R.string.tv_rows_title),
+                summary = stringResource(R.string.tv_rows_summary),
+                icon = R.drawable.ic_view_agenda,
+                end = TileEnd.Chevron,
+                onClick = onRows,
+            )
+        }
+        if (connection is Connection.Shared) {
+            Spacer(Modifier.height(24.dp))
+            TvSectionHeader(stringResource(R.string.section_connection))
+            TvTile(
+                position = TilePosition.Only,
+                title = stringResource(R.string.nuvio_title),
+                summary = stringResource(R.string.nuvio_summary),
+                icon = R.drawable.ic_extension,
+                end = TileEnd.Chevron,
+                onClick = onNuvio,
+            )
         }
     }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
@@ -193,25 +237,21 @@ fun TvNuvioScreen(onDone: () -> Unit) {
     val connection by app.library.connection.collectAsStateWithLifecycle()
     val household = (connection as? Connection.Shared)?.household
     val done = remember { FocusRequester() }
-    TvPage(stringResource(R.string.nuvio_title)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(300.dp).background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(16.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
-                if (household != null) {
-                    val bitmap = remember(household) { qrBitmap(NuvioAddon.address(household), 512) }
-                    Image(bitmap.asImageBitmap(), contentDescription = stringResource(R.string.nuvio_title), modifier = Modifier.fillMaxSize())
-                } else {
-                    Text(stringResource(R.string.tv_qr_waiting), color = androidx.compose.ui.graphics.Color.Black)
-                }
+    TvPage(
+        title = stringResource(R.string.nuvio_title),
+        side = {
+            Text(stringResource(R.string.nuvio_body), style = MaterialTheme.typography.bodyLarge)
+            if (household != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(NuvioAddon.address(household), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             }
-            Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.nuvio_body), style = MaterialTheme.typography.bodyLarge)
-                if (household != null) {
-                    Text(NuvioAddon.address(household), style = MaterialTheme.typography.bodyMedium)
-                }
-                Text(stringResource(R.string.nuvio_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = onDone, modifier = Modifier.focusRequester(done)) { Text(stringResource(R.string.action_done)) }
-            }
-        }
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.nuvio_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(24.dp))
+            TvPillButton(stringResource(R.string.action_done), onDone, Modifier.focusRequester(done))
+        },
+    ) {
+        QrCard(household?.let { NuvioAddon.address(it) }, stringResource(R.string.nuvio_title))
     }
     LaunchedEffect(Unit) { runCatching { done.requestFocus() } }
 }
@@ -228,21 +268,22 @@ fun TvServicesScreen() {
     val ids = (inList + ServiceCatalog.distinct.map { it.id }).distinct()
     val overrides = library?.overrides.orEmpty()
     val first = remember { FocusRequester() }
-    TvPage(stringResource(R.string.services_title)) {
-        Text(stringResource(R.string.services_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.size(12.dp))
-        LazyColumn(Modifier.width(720.dp), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(ids, key = { it }) { id ->
-                val found = to.wim.tvfavorites.logic.DeepLinks.findApp(id, overrides[id], installed)
-                ListItem(
-                    selected = false,
-                    onClick = { editing = id },
-                    headlineContent = { Text(ServiceCatalog.nameOf(id)) },
-                    supportingContent = {
-                        Text(found?.label ?: stringResource(R.string.tv_app_not_found))
-                    },
-                    modifier = if (id == ids.firstOrNull()) Modifier.focusRequester(first) else Modifier,
-                )
+    TvPage(
+        title = stringResource(R.string.services_title),
+        side = { TvPageBody(stringResource(R.string.services_body)) },
+    ) {
+        TvTileGroup {
+            ids.forEachIndexed { index, id ->
+                key(id) {
+                    val found = DeepLinks.findApp(id, overrides[id], installed)
+                    TvTile(
+                        position = TilePosition.of(index, ids.size),
+                        title = ServiceCatalog.nameOf(id),
+                        summary = found?.label ?: stringResource(R.string.tv_app_not_found),
+                        onClick = { editing = id },
+                        modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                    )
+                }
             }
         }
     }
@@ -273,14 +314,24 @@ private fun TvOverrideDialog(
     var template by remember { mutableStateOf(initial.linkTemplate) }
     TvDialogFrame(title = ServiceCatalog.nameOf(serviceId), onDismiss = onDismiss) {
         Text(stringResource(R.string.tv_pick_app), style = MaterialTheme.typography.titleMedium)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ListItem(selected = pkg.isBlank(), onClick = { pkg = "" }, headlineContent = { Text(stringResource(R.string.service_automatic)) })
-            installed.forEach { a ->
-                ListItem(
+        TvTileGroup {
+            TvTile(
+                position = TilePosition.of(0, installed.size + 1),
+                title = stringResource(R.string.service_automatic),
+                selected = pkg.isBlank(),
+                end = TileEnd.Radio,
+                tone = dialogTileTone(),
+                onClick = { pkg = "" },
+            )
+            installed.forEachIndexed { index, a ->
+                TvTile(
+                    position = TilePosition.of(index + 1, installed.size + 1),
+                    title = a.label,
+                    summary = a.packageName,
                     selected = pkg == a.packageName,
+                    end = TileEnd.Radio,
+                    tone = dialogTileTone(),
                     onClick = { pkg = a.packageName },
-                    headlineContent = { Text(a.label) },
-                    supportingContent = { Text(a.packageName) },
                 )
             }
         }
@@ -293,9 +344,9 @@ private fun TvOverrideDialog(
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { onSave(ServiceOverride(pkg, template)) }) { Text(stringResource(R.string.action_save)) }
-            OutlinedButton(onClick = { onSave(ServiceOverride()) }) { Text(stringResource(R.string.action_reset)) }
-            OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            TvPillButton(stringResource(R.string.action_save), { onSave(ServiceOverride(pkg, template)) }, tone = dialogTileTone())
+            TvPillButton(stringResource(R.string.action_reset), { onSave(ServiceOverride()) }, tone = dialogTileTone())
+            TvPillButton(stringResource(R.string.action_cancel), onDismiss, tone = dialogTileTone())
         }
     }
 }
@@ -306,21 +357,29 @@ fun TvRowsScreen() {
     val context = LocalContext.current
     val channels by produceState(emptyMap<String, Long>()) { value = HomeChannels(context).channels() }
     val first = remember { FocusRequester() }
-    TvPage(stringResource(R.string.tv_rows_title)) {
-        Text(stringResource(R.string.tv_rows_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.size(12.dp))
-        if (channels.isEmpty()) {
-            Text(stringResource(R.string.tv_rows_none), style = MaterialTheme.typography.bodyLarge)
+    val entries = channels.entries.toList()
+    TvPage(
+        title = stringResource(R.string.tv_rows_title),
+        side = { TvPageBody(stringResource(R.string.tv_rows_body)) },
+    ) {
+        if (entries.isEmpty()) {
+            Text(
+                stringResource(R.string.tv_rows_none),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth().background(tileTone(), TvLook.Card).padding(22.dp),
+            )
         }
-        LazyColumn(Modifier.width(720.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(channels.entries.toList(), key = { it.key }) { (key, id) ->
-                ListItem(
-                    selected = false,
-                    onClick = { runCatching { context.startActivity(HomeChannels(context).browsableRequest(id)) } },
-                    headlineContent = { Text(if (key == ChannelPlan.ALL) stringResource(R.string.tv_row_all) else ServiceCatalog.nameOf(key)) },
-                    supportingContent = { Text(stringResource(R.string.tv_rows_add)) },
-                    modifier = if (key == channels.keys.firstOrNull()) Modifier.focusRequester(first) else Modifier,
-                )
+        TvTileGroup {
+            entries.forEachIndexed { index, (rowKey, id) ->
+                key(rowKey) {
+                    TvTile(
+                        position = TilePosition.of(index, entries.size),
+                        title = if (rowKey == ChannelPlan.ALL) stringResource(R.string.tv_row_all) else ServiceCatalog.nameOf(rowKey),
+                        summary = stringResource(R.string.tv_rows_add),
+                        onClick = { runCatching { context.startActivity(HomeChannels(context).browsableRequest(id)) } },
+                        modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                    )
+                }
             }
         }
     }
@@ -336,40 +395,52 @@ fun TvRowOrderScreen() {
     var moving by remember { mutableStateOf<String?>(null) }
     // One focus handle per row, made outside the list.
     val focus = groups.associate { it.serviceId to remember(it.serviceId) { FocusRequester() } }
-    TvPage(stringResource(R.string.tv_row_order_title)) {
-        Text(stringResource(R.string.tv_row_order_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.size(12.dp))
-        LazyColumn(Modifier.width(720.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(groups, key = { it.serviceId }) { group ->
-                val isMoving = moving == group.serviceId
-                ListItem(
-                    selected = isMoving,
-                    onClick = { moving = if (isMoving) null else group.serviceId },
-                    headlineContent = { Text(group.name) },
-                    supportingContent = {
-                        Text(if (isMoving) stringResource(R.string.tv_row_moving) else pluralStringResource(R.plurals.favorites_count, group.items.size, group.items.size))
-                    },
-                    modifier =
-                        Modifier
-                            .focusRequester(focus.getValue(group.serviceId))
-                            .onPreviewKeyEvent { event ->
-                                if (!isMoving || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                val index = groups.indexOfFirst { it.serviceId == group.serviceId }
-                                when (event.key) {
-                                    Key.DirectionUp -> app.library.moveGroup(index, (index - 1).coerceAtLeast(0))
-                                    Key.DirectionDown -> app.library.moveGroup(index, (index + 1).coerceAtMost(groups.lastIndex))
-                                    Key.Back, Key.Escape -> moving = null
-                                    else -> return@onPreviewKeyEvent false
-                                }
-                                true
+    TvPage(
+        title = stringResource(R.string.tv_row_order_title),
+        side = { TvPageBody(stringResource(R.string.tv_row_order_body)) },
+    ) {
+        TvTileGroup {
+            groups.forEachIndexed { index, group ->
+                key(group.serviceId) {
+                    val isMoving = moving == group.serviceId
+                    TvTile(
+                        position = TilePosition.of(index, groups.size),
+                        title = group.name,
+                        summary =
+                            if (isMoving) {
+                                stringResource(R.string.tv_row_moving)
+                            } else {
+                                pluralStringResource(R.plurals.favorites_count, group.items.size, group.items.size)
                             },
-                )
+                        end = if (isMoving) TileEnd.Moving else TileEnd.None,
+                        selected = isMoving,
+                        onClick = { moving = if (isMoving) null else group.serviceId },
+                        modifier =
+                            Modifier
+                                .focusRequester(focus.getValue(group.serviceId))
+                                .onPreviewKeyEvent { event ->
+                                    if (!isMoving || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                    when (event.key) {
+                                        Key.DirectionUp -> app.library.moveGroup(index, (index - 1).coerceAtLeast(0))
+                                        Key.DirectionDown -> app.library.moveGroup(index, (index + 1).coerceAtMost(groups.lastIndex))
+                                        Key.Back, Key.Escape -> moving = null
+                                        else -> return@onPreviewKeyEvent false
+                                    }
+                                    true
+                                },
+                    )
+                }
             }
         }
     }
-    // Keeps the remote on the row being moved while the list reorders around it.
+    // Back puts the row down. As a BackHandler too: newer Android no longer sends Back as a key.
+    BackHandler(enabled = moving != null) { moving = null }
+    // Keeps the remote on the row being moved while the list reorders around it, and on that
+    // row once it is put down.
+    var lastMoved by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(moving, groups.map { it.serviceId }) {
-        val id = moving ?: groups.firstOrNull()?.serviceId ?: return@LaunchedEffect
+        moving?.let { lastMoved = it }
+        val id = moving ?: lastMoved?.takeIf { it in focus } ?: groups.firstOrNull()?.serviceId ?: return@LaunchedEffect
         withFrameNanos { }
         runCatching { focus[id]?.requestFocus() }
     }

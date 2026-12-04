@@ -2,6 +2,40 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-04: Fixes from a review of the whole app
+
+A review for security problems and bugs led to these changes. The list stays "not loaded yet"
+until the app knows whether this device shares a list (before, a paired device briefly showed its
+empty local list, which could remove the TV's home screen rows and ignored a service's picked
+app when a tile was opened with the app closed). When the list can't be read, the last list that
+was read stays on screen and the home screen rows are left alone. The phone's screen now handles
+rotation and dark mode itself (`configChanges` on `MainActivity`), so a shared link or a half
+filled-in form survives turning the phone. Rejected for now: saving the whole navigation stack
+(more code for the same result; a restart by the system while the app is in the background
+still returns to the list). Back while moving a card or a row is a `BackHandler`, because newer
+Android no longer sends Back as a key. A favorite's link is only opened when it is a web address
+(`DeepLinks.isWebLink`). Left for the owner to decide: the Nuvio address works as a permanent
+key to the shared list, and the add-on's Worker does not check that key once it is a member.
+
+## 2026-12-04: The look: grouped tiles, two-column TV pages, the focus as the only accent
+
+The owner prefers the look of his Assistant app (rounded groups of tiles on a slightly lighter
+tone, bold titles, one illustrated card) and asked for it here, adapted to a TV. Settings and
+lists are now tiles in rounded groups on both the TV and the phone. TV pages below the home screen
+put the title and the explanation in a left column and the tiles on the right, inside the overscan
+margin; with text larger than 1.3× they fall back to one scrolling column
+(`ScreenLayout.twoColumns`, unit tested). On the TV the remote's focus is the only thing filled
+with the primary colour, so it is always clear where you are from the couch. The TV home screen
+keeps its rows of 16:9 cards; the focused card now has a ring, and a line under it says that
+holding OK opens its options, which nothing on the screen said before. The connection with the
+phone is the one illustrated card on both devices. Details in `docs/design.md`. No new
+dependency: TV Material's `ListItem`, `Card`, `Button` and `Surface` with their own shape, colour
+and scale settings (`ui/tv/TvKit.kt`), and Material 3's `ListItem` on the phone
+(`ui/theme/SettingsKit.kt`). Rejected: one tile style with a glow on focus (weak from a distance
+on a dark TV); a card around every row (the grouped tiles already give the structure); a moving
+border for a card being reordered (it now also is the focus ring, so the arrows over the picture
+say it instead).
+
 ## 2026-12-04: No shared DESIGN.md; this app's decisions stay in this app
 
 `DESIGN.md` was a copy of design rules shared with the sibling apps, and choices made while

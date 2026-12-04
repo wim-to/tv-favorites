@@ -83,6 +83,7 @@
     <string name="tv_connect_phone_summary">Mostrar el código para escanear con TV Favorites en tu teléfono</string>
     <string name="tv_empty_body">Conecta tu teléfono y comparte programas desde sus apps de streaming con TV Favorites.</string>
     <string name="tv_moving">◀ ▶ para mover, OK al terminar</string>
+    <string name="tv_card_hint">Mantén OK para ver opciones</string>
     <string name="tv_pair_steps">En tu teléfono, abre TV Favorites › Ajustes › Conectar a la TV y escanea este código.</string>
     <string name="tv_pair_note">Los favoritos del teléfono se añaden a la lista de esta TV. Quien escanee el código puede cambiar la lista.</string>
     <string name="tv_qr_description">Código para conectar un teléfono</string>

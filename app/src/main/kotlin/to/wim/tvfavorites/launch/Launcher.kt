@@ -42,13 +42,15 @@ class Launcher(private val context: Context) {
 
     /** On the phone: the link goes to whichever app Android picks for it (the service's app when installed). */
     fun openOnPhone(url: String): LaunchResult =
-        if (start(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
+        if (DeepLinks.isWebLink(url) && start(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
             LaunchResult.Opened
         } else {
             LaunchResult.NoApp
         }
 
     fun open(url: String, serviceId: String, override: ServiceOverride?): LaunchResult {
+        // The list is shared, so a link in it may have been written by another device.
+        if (!DeepLinks.isWebLink(url)) return LaunchResult.NoApp
         val app = appFor(serviceId, override)
         for (attempt in DeepLinks.plan(url, serviceId, app?.packageName, override)) {
             when (attempt) {
