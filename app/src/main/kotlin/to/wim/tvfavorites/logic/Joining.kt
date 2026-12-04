@@ -19,13 +19,16 @@ object Joining {
      * What to add to [theirs] (the list of the TV being joined). Only a list that was on this
      * phone alone ([ownList], null when the phone was sharing another TV's list) is brought along:
      * a list shared with another TV belongs to that TV's household and never moves into this one.
+     * A favorite the shared list would refuse ([FavoriteLimits]) is left out.
      */
     fun carryOver(ownList: Library?, theirs: Library): CarryOver {
         if (ownList == null) return CarryOver()
-        val start = Ordering.positionForNew(theirs.favorites) - ownList.favorites.size
+        // The shared list refuses a title or link that is too long, and one refusal would stop the whole copy.
+        val own = FavoriteLimits.fitting(ownList.favorites)
+        val start = Ordering.positionForNew(theirs.favorites) - own.size
         return CarryOver(
             favorites =
-                Ordering.withoutDuplicates(theirs.favorites, Ordering.sorted(ownList.favorites))
+                Ordering.withoutDuplicates(theirs.favorites, Ordering.sorted(own))
                     .mapIndexed { i, f -> f.copy(position = start + i) },
             overrides = ownList.overrides.filterKeys { it !in theirs.overrides },
             groupOrder = ownList.groupOrder.takeIf { theirs.groupOrder.isEmpty() && it.isNotEmpty() },

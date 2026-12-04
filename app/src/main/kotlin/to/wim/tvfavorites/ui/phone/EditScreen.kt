@@ -58,6 +58,7 @@ import to.wim.tvfavorites.app
 import to.wim.tvfavorites.launch.OpenFavoriteActivity
 import to.wim.tvfavorites.launch.Launcher
 import to.wim.tvfavorites.logic.Draft
+import to.wim.tvfavorites.logic.FavoriteLimits
 import to.wim.tvfavorites.logic.ServiceCatalog
 import to.wim.tvfavorites.logic.SharedLink
 import to.wim.tvfavorites.ui.theme.AppShapes
@@ -230,10 +231,14 @@ private fun DetailsForm(
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                     )
                 }
+                val titleTooLong = FavoriteLimits.titleTooLong(current.title)
+                val linkTooLong = FavoriteLimits.linkTooLong(current.url)
                 OutlinedTextField(
                     value = current.title,
                     onValueChange = { form = current.copy(title = it) },
                     label = { Text(stringResource(R.string.field_title)) },
+                    isError = titleTooLong,
+                    supportingText = if (titleTooLong) ({ Text(stringResource(R.string.title_too_long)) }) else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 ListItem(
@@ -252,6 +257,8 @@ private fun DetailsForm(
                     value = current.url,
                     onValueChange = { form = current.copy(url = it) },
                     label = { Text(stringResource(R.string.field_link)) },
+                    isError = linkTooLong,
+                    supportingText = if (linkTooLong) ({ Text(stringResource(R.string.link_too_long)) }) else null,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -263,7 +270,10 @@ private fun DetailsForm(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { onSave(current) }, enabled = current.title.isNotBlank() && current.url.startsWith("http")) {
+                    Button(
+                        onClick = { onSave(current) },
+                        enabled = current.title.isNotBlank() && current.url.startsWith("http") && !titleTooLong && !linkTooLong,
+                    ) {
                         Text(stringResource(R.string.action_save))
                     }
                     OutlinedButton(

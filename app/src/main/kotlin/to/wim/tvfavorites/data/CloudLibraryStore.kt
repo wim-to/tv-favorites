@@ -5,13 +5,16 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.suspendCancellableCoroutine
 import to.wim.tvfavorites.logic.Household
+import to.wim.tvfavorites.logic.Membership
 import to.wim.tvfavorites.model.Favorite
 import to.wim.tvfavorites.model.Library
 import to.wim.tvfavorites.model.ServiceOverride
@@ -120,13 +123,15 @@ class CloudLibraryStore(
         /** Joins an existing household with the key from its QR code. */
         suspend fun join(db: FirebaseFirestore, auth: FirebaseAuth, household: Household) {
             val uid = signIn(auth)
-            db
-                .collection("households")
-                .document(household.id)
-                .collection("members")
-                .document(uid)
-                .set(mapOf("key" to household.joinKey))
-                .await()
+            val member = db.collection("households").document(household.id).collection("members").document(uid)
+            // The rules let a member record be written once. After a join that stopped halfway
+            // this device is a member already, and writing the record again is refused.
+            Membership.join(
+                write = { member.set(mapOf("key" to household.joinKey)).await() },
+                refused = { (it as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED },
+                // Asked from the server: the copy on the device may still hold the refused write.
+                isMember = { member.get(Source.SERVER).await().exists() },
+            )
         }
 
         /** Leaves a household: this device can no longer read or change its list. */

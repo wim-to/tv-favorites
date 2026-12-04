@@ -50,11 +50,18 @@ scripts/                Release helpers (Python/Java) and the emulator tests (em
 - A **household** is a TV's list. The TV creates it at its first start (`ensureHousehold`) and
   shows `tvfavorites://pair?h=<id>&k=<joinKey>` as a QR code. A phone joins by writing
   `members/<its uid>` with the key; `firebase/firestore.rules` checks the key and only lets members
-  read or write. Devices sign in to Firebase anonymously.
+  read or write. Devices sign in to Firebase anonymously. The rules let a member record be written
+  once, so a join that stopped halfway (the app was closed before the list was copied) would be
+  refused the second time: the phone then checks that it is a member already and finishes the
+  join (`Membership.join`).
 - Joining copies the favorites that were on the phone only (and its service settings and service
   order) into the TV's list, without duplicate links (`Joining.carryOver`). A phone that switches
   from one TV to another brings nothing along: a shared list stays in its own household.
   Disconnecting keeps a copy on the phone.
+- The rules refuse a favorite with a title over 500 or a link over 2,000 characters
+  (`FavoriteLimits` has the same numbers). The Add and Edit forms and the TV's edit dialog say so
+  and don't save; when a local list is copied into a shared one (joining, the TV's first start) a
+  favorite that is too long is left out so the others still arrive.
 - Lists never mix on the way: `LibraryRepository.library` goes back to "loading" whenever the
   list changes place (pairing, switching, disconnecting), and what was last read is kept per
   list, so an error never shows one household's list as another's.

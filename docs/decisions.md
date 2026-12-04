@@ -324,3 +324,30 @@ lookups, the daily refresh, the stored fields (`tvMazeId`, `lastAired`, `lastEpi
 contacts TVmaze. A side effect: a show whose page has no description no longer gets TVmaze's
 summary instead. Old favorites keep the fields in the local file and in Firestore until they are
 next saved; the app and the add-on ignore them, so no migration is needed.
+
+## 2026-12-04: Pairing again after a half-done join, and length limits in the forms
+
+Three proposals from the audit of this date (`docs/audit/report.md`), approved by the owner.
+
+- **TVF-01.** A phone whose join stopped halfway is a member without knowing it, and the rules
+  refuse writing a member record twice. Chosen: the app treats that refusal as "joined" when it
+  finds its own member record on the server, and goes on with the rest of the join
+  (`Membership.join`). Not chosen: allowing the record to be rewritten in `firestore.rules`,
+  because the rules are deployed by hand and the fix would not be live with the release.
+- **TVF-02.** The Add and Edit forms and the TV's edit dialog refuse a title over 500 or a link
+  over 2,000 characters, the numbers the rules already had. A favorite that is too long is left
+  out when a local list is copied into a shared one, instead of stopping the whole copy; it is
+  not kept anywhere, since the local list is emptied after the copy. Such a favorite could only
+  exist in a list made before this version.
+- **TVF-06, not built.** App Check: the app is installed from the APK on GitHub, not from Google
+  Play (the Play upload in `release.yml` is commented out). App Check's provider for Android,
+  Play Integrity, only vouches for an app that Play knows and installed; the debug provider is
+  for development, and a provider of our own could not tell the real app from a copy. It also
+  protects nothing until enforcement is switched on in the Firebase console. Size limits on the
+  settings documents: the rules are deployed by hand and the repository has no way to test them
+  (that needs the Firebase emulator, a new development dependency). The limits alone would not
+  close the hole either: without App Check anyone with the key can still make any number of
+  households and favorites. An untested rules change that someone has to deploy by hand was
+  judged a bigger risk than what it would remove. What would make both possible: publishing
+  through Google Play, and a tested, automatic deploy of the rules (finding TVF-15). Until then a
+  budget alert in the Firebase console is the cheap safeguard.

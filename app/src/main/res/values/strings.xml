@@ -33,6 +33,8 @@
     <string name="field_description">Description</string>
     <string name="field_link">Link</string>
     <string name="field_picture">Picture (link)</string>
+    <string name="title_too_long">Use at most 500 characters for the title</string>
+    <string name="link_too_long">Use a link of at most 2,000 characters</string>
     <string name="group_order_title">Service order</string>
     <string name="group_order_summary">The order of the groups and of the TV rows</string>
     <string name="group_order_body">Also the order of the rows on your TV, after “All”.</string>

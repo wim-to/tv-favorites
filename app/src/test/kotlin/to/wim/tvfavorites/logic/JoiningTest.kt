@@ -50,4 +50,21 @@ class JoiningTest {
     fun `an empty phone brings nothing`() {
         assertTrue(Joining.carryOver(Library(), theirs).isEmpty)
     }
+
+    @Test
+    fun `a favorite the shared list would refuse is left out, the others still go`() {
+        val own =
+            Library(
+                favorites =
+                    listOf(
+                        fav("m1", 1),
+                        fav("long-title", 2).copy(title = "t".repeat(501)),
+                        fav("long-link", 3).copy(url = "https://x/" + "p".repeat(2000)),
+                        fav("m2", 4),
+                    ),
+            )
+        val carry = Joining.carryOver(own, theirs)
+        assertEquals(listOf("m1", "m2"), carry.favorites.map { it.id })
+        assertEquals(listOf(-3L, -2L), carry.favorites.map { it.position })
+    }
 }
