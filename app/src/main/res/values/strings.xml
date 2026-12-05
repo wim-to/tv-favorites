@@ -36,7 +36,6 @@
     <string name="title_too_long">Use at most 500 characters for the title</string>
     <string name="link_too_long">Use a link of at most 2,000 characters</string>
     <string name="group_order_title">Service order</string>
-    <string name="group_order_summary">The order of the groups and of the TV rows</string>
     <string name="group_order_body">Also the order of the rows on your TV, after “All”.</string>
     <string name="tv_row_order_title">Row order</string>
     <string name="tv_row_order_body">Select a row, move it with ▲ ▼ and press OK when done. The phone’s groups follow.</string>
@@ -54,21 +53,24 @@
     <string name="section_favorites">Favorites</string>
     <string name="section_appearance">Appearance</string>
     <string name="pair_title">Connect to TV</string>
-    <string name="pair_summary">Scan the code that TV Favorites shows on your TV</string>
+    <string name="pair_summary">Your list stays on this phone</string>
     <string name="pair_busy">Connecting…</string>
     <string name="pair_done">Connected to your TV</string>
     <string name="pair_failed">Couldn’t connect: %1$s</string>
     <string name="pair_wrong_code">That isn’t a TV Favorites code</string>
     <string name="paired_title">Connected to TV</string>
-    <string name="paired_summary">Your list is shared with your TV. Scan another TV’s code to switch to that TV’s list.</string>
+    <string name="paired_summary">Your list is shared with your TV</string>
     <string name="unpair_title">Disconnect from TV</string>
     <string name="unpair_body">Your list stays on this phone, and the TV keeps its copy.</string>
     <string name="unpair_action">Disconnect</string>
     <string name="services_title">Streaming apps</string>
-    <string name="services_summary">Which TV app opens each service</string>
     <string name="services_body">The TV finds each service’s app by itself. Change it here when a show doesn’t open.</string>
     <string name="services_in_list">In your list</string>
     <string name="services_all">Other services</string>
+    <plurals name="services_custom_count">
+        <item quantity="one">%d customized</item>
+        <item quantity="other">%d customized</item>
+    </plurals>
     <string name="service_automatic">Automatic</string>
     <string name="override_package">TV app (package name)</string>
     <string name="override_package_help">Empty: found automatically. Easier to pick on the TV.</string>
@@ -83,7 +85,6 @@
     <string name="footer" translatable="false">%1$s %2$s</string>
     <string name="tv_row_all">All</string>
     <string name="tv_connect_phone">Connect phone</string>
-    <string name="tv_connect_phone_summary">Show the code to scan with TV Favorites on your phone</string>
     <string name="tv_empty_body">Connect your phone, then share shows from its streaming apps to TV Favorites.</string>
     <string name="tv_moving">◀ ▶ to move, OK when done</string>
     <string name="tv_card_hint">Hold OK for options</string>
@@ -94,16 +95,13 @@
     <string name="tv_app_not_found">App not found on this TV</string>
     <string name="tv_pick_app">TV app</string>
     <string name="tv_rows_title">Home screen rows</string>
-    <string name="tv_rows_summary">Add a row per streaming service</string>
     <string name="tv_rows_body">The “All” row is added by itself; if it’s missing from the home screen, add it here. Android asks once for each row.</string>
     <string name="tv_rows_none">No rows yet: they appear once the list has favorites.</string>
-    <string name="tv_rows_add">Add to home screen</string>
     <plurals name="favorites_count">
         <item quantity="one">%d favorite</item>
         <item quantity="other">%d favorites</item>
     </plurals>
     <string name="nuvio_title">Nuvio add-on</string>
-    <string name="nuvio_summary">Your favorites as rows in Nuvio</string>
     <string name="nuvio_body">Add this address in Nuvio, under add-ons. Nuvio then shows your favorites and opens them through TV Favorites in the streaming app. Scan the code with your phone to copy the address.</string>
     <string name="nuvio_note">Anyone with this address can see and change your list, and the address never changes. Only add it on your own devices.</string>
     <string name="nuvio_body_phone">Add this address in Nuvio, under add-ons. Nuvio then shows your favorites and opens them through TV Favorites in the streaming app.</string>

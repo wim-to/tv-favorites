@@ -99,6 +99,15 @@ English, Dutch, German, French, Spanish and Italian).
   specials" needs no "Leave out special episodes"), describes a standard control (drag handles,
   switches, tapping a row) or explains why the app was built this way. One sentence where
   possible; longer setup steps go in an `ExpandableSetting` or the user guide.
+
+- Subtext under settings rows (this app's rule, owner's choice, after Android's settings guidelines):
+  1. A row that holds a value shows the current value.
+  2. A row that opens another page shows that page's current state ("Off", "2 customized"). If the
+     page has no single state, the row has no subtext. Never list what is inside the page or describe it.
+  3. A switch or action row gets subtext only for a consequence, where data goes, or a term people
+     may not know: one short sentence. It never restates the label or says what tapping does.
+  4. An explanation longer than one short sentence goes in footer text below the group or on the
+     page the row opens, never under the row.
 - Buttons name the action as briefly as the language allows; drop "mark as", "markeren als",
   "als … markieren" and the like when the screen already makes it clear ("Gezien", not
   "Markeren als gezien").

@@ -36,7 +36,6 @@
     <string name="title_too_long">Usa al massimo 500 caratteri per il titolo</string>
     <string name="link_too_long">Usa un link di al massimo 2000 caratteri</string>
     <string name="group_order_title">Ordine dei servizi</string>
-    <string name="group_order_summary">L\'ordine dei gruppi e delle righe sulla TV</string>
     <string name="group_order_body">Anche l\'ordine delle righe sulla TV, dopo “Tutti”.</string>
     <string name="tv_row_order_title">Ordine delle righe</string>
     <string name="tv_row_order_body">Seleziona una riga, spostala con ▲ ▼ e premi OK per finire. I gruppi sul telefono seguono.</string>
@@ -54,21 +53,25 @@
     <string name="section_favorites">Preferiti</string>
     <string name="section_appearance">Aspetto</string>
     <string name="pair_title">Collega alla TV</string>
-    <string name="pair_summary">Scansiona il codice che TV Favorites mostra sulla TV</string>
+    <string name="pair_summary">La tua lista resta su questo telefono</string>
     <string name="pair_busy">Connessione…</string>
     <string name="pair_done">Collegato alla TV</string>
     <string name="pair_failed">Impossibile collegarsi: %1$s</string>
     <string name="pair_wrong_code">Questo non è un codice di TV Favorites</string>
     <string name="paired_title">Collegato alla TV</string>
-    <string name="paired_summary">La tua lista è condivisa con la TV. Scansiona il codice di un\'altra TV per passare alla lista di quella TV.</string>
+    <string name="paired_summary">La tua lista è condivisa con la TV</string>
     <string name="unpair_title">Scollega dalla TV</string>
     <string name="unpair_body">La lista resta su questo telefono e la TV conserva la sua copia.</string>
     <string name="unpair_action">Scollega</string>
     <string name="services_title">App di streaming</string>
-    <string name="services_summary">Quale app TV apre ogni servizio</string>
     <string name="services_body">La TV trova da sola l\'app di ogni servizio. Cambiala qui se un programma non si apre.</string>
     <string name="services_in_list">Nella tua lista</string>
     <string name="services_all">Altri servizi</string>
+    <plurals name="services_custom_count">
+        <item quantity="one">%d personalizzato</item>
+        <item quantity="many">%d personalizzati</item>
+        <item quantity="other">%d personalizzati</item>
+    </plurals>
     <string name="service_automatic">Automatico</string>
     <string name="override_package">App TV (nome del pacchetto)</string>
     <string name="override_package_help">Vuoto: trovata automaticamente. Più facile da scegliere sulla TV.</string>
@@ -82,7 +85,6 @@
     <string name="dynamic_color_summary">Usa i colori dello sfondo</string>
     <string name="tv_row_all">Tutti</string>
     <string name="tv_connect_phone">Collega telefono</string>
-    <string name="tv_connect_phone_summary">Mostra il codice da scansionare con TV Favorites sul telefono</string>
     <string name="tv_empty_body">Collega il telefono, poi condividi i programmi dalle sue app di streaming con TV Favorites.</string>
     <string name="tv_moving">◀ ▶ per spostare, OK per finire</string>
     <string name="tv_card_hint">Tieni premuto OK per le opzioni</string>
@@ -93,17 +95,14 @@
     <string name="tv_app_not_found">App non trovata su questa TV</string>
     <string name="tv_pick_app">App TV</string>
     <string name="tv_rows_title">Righe della schermata Home</string>
-    <string name="tv_rows_summary">Aggiungi una riga per servizio</string>
     <string name="tv_rows_body">La riga “Tutti” viene aggiunta da sola; se manca nella schermata Home, aggiungila qui. Android chiede una volta per ogni riga.</string>
     <string name="tv_rows_none">Nessuna riga ancora: compaiono quando la lista ha dei preferiti.</string>
-    <string name="tv_rows_add">Aggiungi alla schermata Home</string>
     <plurals name="favorites_count">
         <item quantity="one">%d preferito</item>
         <item quantity="many">%d preferiti</item>
         <item quantity="other">%d preferiti</item>
     </plurals>
     <string name="nuvio_title">Componente aggiuntivo Nuvio</string>
-    <string name="nuvio_summary">I tuoi preferiti come righe in Nuvio</string>
     <string name="nuvio_body">Aggiungi questo indirizzo in Nuvio, tra i componenti aggiuntivi. Nuvio mostrerà i tuoi preferiti e li aprirà tramite TV Favorites nell’app del servizio di streaming. Scansiona il codice con il telefono per copiare l’indirizzo.</string>
     <string name="nuvio_note">Chiunque abbia questo indirizzo può vedere e modificare la tua lista, e l’indirizzo non cambia mai. Aggiungilo solo sui tuoi dispositivi.</string>
     <string name="nuvio_body_phone">Aggiungi questo indirizzo in Nuvio, tra i componenti aggiuntivi. Nuvio mostrerà i tuoi preferiti e li aprirà tramite TV Favorites nell’app del servizio di streaming.</string>
