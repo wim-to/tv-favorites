@@ -36,7 +36,6 @@
     <string name="title_too_long">Verwende höchstens 500 Zeichen für den Titel</string>
     <string name="link_too_long">Verwende einen Link mit höchstens 2000 Zeichen</string>
     <string name="group_order_title">Reihenfolge der Dienste</string>
-    <string name="group_order_summary">Die Reihenfolge der Gruppen und der Reihen auf dem Fernseher</string>
     <string name="group_order_body">Auch die Reihenfolge der Reihen auf deinem Fernseher, nach „Alle“.</string>
     <string name="tv_row_order_title">Reihenfolge der Reihen</string>
     <string name="tv_row_order_body">Wähle eine Reihe, verschiebe sie mit ▲ ▼ und drücke OK, wenn du fertig bist. Die Gruppen auf dem Handy folgen.</string>
@@ -54,21 +53,24 @@
     <string name="section_favorites">Favoriten</string>
     <string name="section_appearance">Darstellung</string>
     <string name="pair_title">Mit Fernseher verbinden</string>
-    <string name="pair_summary">Scanne den Code, den TV Favorites auf deinem Fernseher zeigt</string>
+    <string name="pair_summary">Deine Liste bleibt auf diesem Handy</string>
     <string name="pair_busy">Wird verbunden…</string>
     <string name="pair_done">Mit deinem Fernseher verbunden</string>
     <string name="pair_failed">Verbindung fehlgeschlagen: %1$s</string>
     <string name="pair_wrong_code">Das ist kein TV-Favorites-Code</string>
     <string name="paired_title">Mit Fernseher verbunden</string>
-    <string name="paired_summary">Deine Liste wird mit deinem Fernseher geteilt. Scanne den Code eines anderen Fernsehers, um zu dessen Liste zu wechseln.</string>
+    <string name="paired_summary">Deine Liste wird mit deinem Fernseher geteilt</string>
     <string name="unpair_title">Vom Fernseher trennen</string>
     <string name="unpair_body">Deine Liste bleibt auf diesem Handy, der Fernseher behält seine Kopie.</string>
     <string name="unpair_action">Trennen</string>
     <string name="services_title">Streaming-Apps</string>
-    <string name="services_summary">Welche TV-App jeden Dienst öffnet</string>
     <string name="services_body">Der Fernseher findet die App jedes Dienstes selbst. Ändere sie hier, wenn sich eine Sendung nicht öffnet.</string>
     <string name="services_in_list">In deiner Liste</string>
     <string name="services_all">Andere Dienste</string>
+    <plurals name="services_custom_count">
+        <item quantity="one">%d angepasst</item>
+        <item quantity="other">%d angepasst</item>
+    </plurals>
     <string name="service_automatic">Automatisch</string>
     <string name="override_package">TV-App (Paketname)</string>
     <string name="override_package_help">Leer: wird automatisch gefunden. Auf dem Fernseher einfacher auszuwählen.</string>
@@ -82,7 +84,6 @@
     <string name="dynamic_color_summary">Farben deines Hintergrundbilds verwenden</string>
     <string name="tv_row_all">Alle</string>
     <string name="tv_connect_phone">Handy verbinden</string>
-    <string name="tv_connect_phone_summary">Den Code zeigen, den du mit TV Favorites auf dem Handy scannst</string>
     <string name="tv_empty_body">Verbinde dein Handy und teile dann Sendungen aus den Streaming-Apps mit TV Favorites.</string>
     <string name="tv_moving">◀ ▶ zum Verschieben, OK zum Beenden</string>
     <string name="tv_card_hint">OK gedrückt halten für Optionen</string>
@@ -93,16 +94,13 @@
     <string name="tv_app_not_found">App auf diesem Fernseher nicht gefunden</string>
     <string name="tv_pick_app">TV-App</string>
     <string name="tv_rows_title">Reihen auf dem Startbildschirm</string>
-    <string name="tv_rows_summary">Eine Reihe pro Dienst hinzufügen</string>
     <string name="tv_rows_body">Die Reihe „Alle“ kommt von selbst; fehlt sie auf dem Startbildschirm, füge sie hier hinzu. Android fragt für jede Reihe einmal.</string>
     <string name="tv_rows_none">Noch keine Reihen: sie erscheinen, sobald die Liste Favoriten hat.</string>
-    <string name="tv_rows_add">Zum Startbildschirm hinzufügen</string>
     <plurals name="favorites_count">
         <item quantity="one">%d Favorit</item>
         <item quantity="other">%d Favoriten</item>
     </plurals>
     <string name="nuvio_title">Nuvio-Add-on</string>
-    <string name="nuvio_summary">Deine Favoriten als Reihen in Nuvio</string>
     <string name="nuvio_body">Füge diese Adresse in Nuvio bei den Add-ons hinzu. Nuvio zeigt dann deine Favoriten und öffnet sie über TV Favorites in der App des Streamingdienstes. Scanne den Code mit dem Handy, um die Adresse zu kopieren.</string>
     <string name="nuvio_note">Wer diese Adresse hat, kann deine Liste sehen und ändern, und die Adresse ändert sich nie. Füge sie nur auf deinen eigenen Geräten hinzu.</string>
     <string name="nuvio_body_phone">Füge diese Adresse in Nuvio bei den Add-ons hinzu. Nuvio zeigt dann deine Favoriten und öffnet sie über TV Favorites in der App des Streamingdienstes.</string>

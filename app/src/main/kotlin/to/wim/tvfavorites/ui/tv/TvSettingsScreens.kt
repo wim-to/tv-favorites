@@ -63,6 +63,7 @@ import to.wim.tvfavorites.logic.NuvioAddon
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.Pairing
 import to.wim.tvfavorites.logic.ServiceCatalog
+import to.wim.tvfavorites.logic.ServiceSummary
 import to.wim.tvfavorites.logic.TilePosition
 import to.wim.tvfavorites.model.ServiceOverride
 import to.wim.tvfavorites.tv.HomeChannels
@@ -147,7 +148,6 @@ private fun ConnectCard(
                 modifier = Modifier.padding(bottom = 14.dp).size(width = 150.dp, height = 92.dp),
             )
             Text(stringResource(R.string.tv_connect_phone), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(R.string.tv_connect_phone_summary), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -167,6 +167,7 @@ fun TvSettingsScreen(
     val groupCount = library?.favorites.orEmpty().map { it.serviceId }.distinct().size
     val canPair = connection !is Connection.Unavailable
     val canOrder = groupCount > 1
+    val customServices = ServiceSummary.customCount(library?.overrides.orEmpty())
     TvPage(
         title = stringResource(R.string.settings_title),
         footer = true,
@@ -188,7 +189,6 @@ fun TvSettingsScreen(
             TvTile(
                 position = TilePosition.First,
                 title = stringResource(R.string.tv_row_order_title),
-                summary = stringResource(R.string.group_order_summary),
                 icon = R.drawable.ic_swap_vert,
                 end = TileEnd.Chevron,
                 enabled = canOrder,
@@ -199,7 +199,7 @@ fun TvSettingsScreen(
             TvTile(
                 position = TilePosition.Middle,
                 title = stringResource(R.string.services_title),
-                summary = stringResource(R.string.services_summary),
+                summary = customServices.let { if (it == 0) stringResource(R.string.service_automatic) else pluralStringResource(R.plurals.services_custom_count, it, it) },
                 icon = R.drawable.ic_apps,
                 end = TileEnd.Chevron,
                 onClick = onServices,
@@ -208,7 +208,6 @@ fun TvSettingsScreen(
             TvTile(
                 position = TilePosition.Last,
                 title = stringResource(R.string.tv_rows_title),
-                summary = stringResource(R.string.tv_rows_summary),
                 icon = R.drawable.ic_view_agenda,
                 end = TileEnd.Chevron,
                 onClick = onRows,
@@ -220,7 +219,6 @@ fun TvSettingsScreen(
             TvTile(
                 position = TilePosition.Only,
                 title = stringResource(R.string.nuvio_title),
-                summary = stringResource(R.string.nuvio_summary),
                 icon = R.drawable.ic_extension,
                 end = TileEnd.Chevron,
                 onClick = onNuvio,
@@ -375,7 +373,6 @@ fun TvRowsScreen() {
                     TvTile(
                         position = TilePosition.of(index, entries.size),
                         title = if (rowKey == ChannelPlan.ALL) stringResource(R.string.tv_row_all) else ServiceCatalog.nameOf(rowKey),
-                        summary = stringResource(R.string.tv_rows_add),
                         onClick = { runCatching { context.startActivity(HomeChannels(context).browsableRequest(id)) } },
                         modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
                     )

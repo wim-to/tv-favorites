@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +42,7 @@ import to.wim.tvfavorites.data.Settings
 import to.wim.tvfavorites.data.ThemeMode
 import to.wim.tvfavorites.data.await
 import to.wim.tvfavorites.logic.Pairing
+import to.wim.tvfavorites.logic.ServiceSummary
 import to.wim.tvfavorites.ui.theme.AppearanceSettings
 import to.wim.tvfavorites.ui.theme.ExpandableSetting
 import to.wim.tvfavorites.ui.theme.HeroCard
@@ -70,6 +72,7 @@ fun SettingsScreen(
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val groupCount = library?.favorites.orEmpty().map { it.serviceId }.distinct().size
+    val customServices = ServiceSummary.customCount(library?.overrides.orEmpty())
     val version = rememberAppVersion()
 
     fun scan() {
@@ -130,7 +133,6 @@ fun SettingsScreen(
                         ExpandableSetting(
                             key = "nuvio",
                             title = nuvioTitle,
-                            summary = stringResource(R.string.nuvio_summary),
                         ) {
                             Text(stringResource(R.string.nuvio_body_phone), style = MaterialTheme.typography.bodyMedium)
                             SelectionContainer {
@@ -175,14 +177,14 @@ fun SettingsScreen(
                 )
                 SettingItem(
                     title = stringResource(R.string.group_order_title),
-                    summary = stringResource(R.string.group_order_summary),
+                    summary = null,
                     onClick = onGroupOrder,
                     enabled = groupCount > 1,
                     trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
                 )
                 SettingItem(
                     title = stringResource(R.string.services_title),
-                    summary = stringResource(R.string.services_summary),
+                    summary = customServices.let { if (it == 0) stringResource(R.string.service_automatic) else pluralStringResource(R.plurals.services_custom_count, it, it) },
                     onClick = onServices,
                     icon = painterResource(R.drawable.ic_apps),
                     trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },

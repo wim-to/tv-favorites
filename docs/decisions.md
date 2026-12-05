@@ -2,6 +2,10 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-05: Subtext under settings rows shows a state, not a description
+
+Owner's choice, after Android's settings guidelines (a row without a state or consequence needs no secondary text; explanations belong on the page it opens). Changed: "Service order" and "Home screen rows" lost their descriptions, "Streaming apps" shows "Automatic" or "N customized" (`ServiceSummary`), the Nuvio add-on rows and the TV's "Connect phone" card lost their descriptions, the phone's connect card says "Your list stays on this phone" / "Your list is shared with your TV", and the per-row "Add to home screen" line is gone (the page text says it). The rule is in `CLAUDE.md`. Rejected: showing the number of groups under "Service order" (it has no single state).
+
 ## 2026-12-04: A shared list never moves into another household
 
 Owner's request after data bled between accounts in another app: check that it can't happen here.

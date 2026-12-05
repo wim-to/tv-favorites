@@ -36,7 +36,6 @@
     <string name="title_too_long">Gebruik hoogstens 500 tekens voor de titel</string>
     <string name="link_too_long">Gebruik een link van hoogstens 2000 tekens</string>
     <string name="group_order_title">Volgorde van diensten</string>
-    <string name="group_order_summary">De volgorde van de groepen en van de rijen op de tv</string>
     <string name="group_order_body">Ook de volgorde van de rijen op je tv, na “Alle”.</string>
     <string name="tv_row_order_title">Volgorde van rijen</string>
     <string name="tv_row_order_body">Selecteer een rij, verplaats ze met ▲ ▼ en druk op OK als je klaar bent. De groepen op de telefoon volgen.</string>
@@ -54,21 +53,24 @@
     <string name="section_favorites">Favorieten</string>
     <string name="section_appearance">Weergave</string>
     <string name="pair_title">Verbinden met tv</string>
-    <string name="pair_summary">Scan de code die TV Favorites op je tv toont</string>
+    <string name="pair_summary">Je lijst blijft op deze telefoon</string>
     <string name="pair_busy">Verbinden…</string>
     <string name="pair_done">Verbonden met je tv</string>
     <string name="pair_failed">Kon niet verbinden: %1$s</string>
     <string name="pair_wrong_code">Dat is geen TV Favorites-code</string>
     <string name="paired_title">Verbonden met tv</string>
-    <string name="paired_summary">Je lijst wordt gedeeld met je tv. Scan de code van een andere tv om naar de lijst van die tv te wisselen.</string>
+    <string name="paired_summary">Je lijst wordt gedeeld met je tv</string>
     <string name="unpair_title">Loskoppelen van tv</string>
     <string name="unpair_body">Je lijst blijft op deze telefoon en de tv houdt zijn kopie.</string>
     <string name="unpair_action">Loskoppelen</string>
     <string name="services_title">Streamingapps</string>
-    <string name="services_summary">Welke tv-app elke dienst opent</string>
     <string name="services_body">De tv vindt de app van elke dienst zelf. Wijzig het hier als een serie niet opent.</string>
     <string name="services_in_list">In je lijst</string>
     <string name="services_all">Andere diensten</string>
+    <plurals name="services_custom_count">
+        <item quantity="one">%d aangepast</item>
+        <item quantity="other">%d aangepast</item>
+    </plurals>
     <string name="service_automatic">Automatisch</string>
     <string name="override_package">Tv-app (pakketnaam)</string>
     <string name="override_package_help">Leeg: wordt automatisch gevonden. Makkelijker te kiezen op de tv.</string>
@@ -82,7 +84,6 @@
     <string name="dynamic_color_summary">Kleuren van je achtergrond gebruiken</string>
     <string name="tv_row_all">Alle</string>
     <string name="tv_connect_phone">Telefoon verbinden</string>
-    <string name="tv_connect_phone_summary">Toon de code om te scannen met TV Favorites op je telefoon</string>
     <string name="tv_empty_body">Verbind je telefoon en deel daarna series vanuit de streamingapps naar TV Favorites.</string>
     <string name="tv_moving">◀ ▶ om te verplaatsen, OK als je klaar bent</string>
     <string name="tv_card_hint">Houd OK ingedrukt voor opties</string>
@@ -93,16 +94,13 @@
     <string name="tv_app_not_found">App niet gevonden op deze tv</string>
     <string name="tv_pick_app">Tv-app</string>
     <string name="tv_rows_title">Rijen op het startscherm</string>
-    <string name="tv_rows_summary">Een rij per streamingdienst toevoegen</string>
     <string name="tv_rows_body">De rij “Alle” komt er vanzelf; staat ze niet op het startscherm, voeg ze dan hier toe. Android vraagt het één keer per rij.</string>
     <string name="tv_rows_none">Nog geen rijen: ze verschijnen zodra de lijst favorieten heeft.</string>
-    <string name="tv_rows_add">Toevoegen aan startscherm</string>
     <plurals name="favorites_count">
         <item quantity="one">%d favoriet</item>
         <item quantity="other">%d favorieten</item>
     </plurals>
     <string name="nuvio_title">Nuvio-add-on</string>
-    <string name="nuvio_summary">Je favorieten als rijen in Nuvio</string>
     <string name="nuvio_body">Voeg dit adres toe in Nuvio, bij de add-ons. Nuvio toont dan je favorieten en opent ze via TV Favorites in de app van de streamingdienst. Scan de code met je telefoon om het adres te kopiëren.</string>
     <string name="nuvio_note">Wie dit adres heeft, kan je lijst zien en wijzigen, en het adres verandert nooit. Voeg het alleen toe op je eigen toestellen.</string>
     <string name="nuvio_body_phone">Voeg dit adres toe in Nuvio, bij de add-ons. Nuvio toont dan je favorieten en opent ze via TV Favorites in de app van de streamingdienst.</string>
