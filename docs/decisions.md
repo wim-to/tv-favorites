@@ -2,6 +2,20 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-05: Material 3 Expressive, experimental APIs included
+
+- The owner's choice, for all of the owner's Android apps: use the newest Material 3 Expressive components,
+  experimental ones included. This replaces the kit's earlier rule of stable Compose Material 3 APIs
+  only.
+- Compose BOM 2026.09.00 → 2026.12.00 (Material3 1.4.0 → 1.5.0, the first stable release with the
+  Expressive components, behind `@ExperimentalMaterial3ExpressiveApi`), and compileSdk 37 → 37.2,
+  which the new Compose needs (targetSdk and minSdk stay).
+- The theme is `MaterialExpressiveTheme` with `MotionScheme.expressive()`.
+- Every one-of-a-few choice is the connected button group (`ui/theme/ConnectedChoice.kt`,
+  `ToggleButton` with the connected shapes) instead of the segmented button.
+- Phone app only. The TV side keeps TV Material (`androidx.tv.material3`), which has no Expressive parts.- Risk accepted: experimental APIs may change name in a later Compose update; CI catches that at the
+  update.
+
 ## 2026-12-05: Subtext under settings rows shows a state, not a description
 
 Owner's choice, after Android's settings guidelines (a row without a state or consequence needs no secondary text; explanations belong on the page it opens). Changed: "Service order" and "Home screen rows" lost their descriptions, "Streaming apps" shows "Automatic" or "N customized" (`ServiceSummary`), the Nuvio add-on rows and the TV's "Connect phone" card lost their descriptions, the phone's connect card says "Your list stays on this phone" / "Your list is shared with your TV", and the per-row "Add to home screen" line is gone (the page text says it). The rule is in `CLAUDE.md`. Rejected: showing the number of groups under "Service order" (it has no single state).
