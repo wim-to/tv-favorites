@@ -33,9 +33,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -322,15 +319,12 @@ fun AppearanceSettings(
 ) {
     SettingsBlock {
         Text(themeLabel, style = MaterialTheme.typography.bodyLarge)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            themeOptions.forEachIndexed { index, label ->
-                SegmentedButton(
-                    selected = index == selectedTheme,
-                    onClick = { onThemeSelect(index) },
-                    shape = SegmentedButtonDefaults.itemShape(index, themeOptions.size),
-                ) { Text(label) }
-            }
-        }
+        ConnectedChoice(
+            options = themeOptions.indices.toList(),
+            selected = selectedTheme,
+            onSelect = onThemeSelect,
+            label = { themeOptions[it] },
+        )
     }
     if (dynamicColorSupported) {
         SwitchSetting(
