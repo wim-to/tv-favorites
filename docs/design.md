@@ -30,3 +30,4 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
 - Reordering on the TV has no drag handle: long press › Move, then ◀ ▶ and OK (the card shows two
   arrows over its picture and the hint while it moves).
 - Icons are Material's (filled) paths as vector drawables, as there is no icon library.
+- Where connected buttons get less than 112dp each (scaled with the text size: a three-way choice with large text), they use 8dp side padding and the chosen one shows only its fill, without the check, so a word never breaks in the middle ("Syst-em" before 2026-12-05).
