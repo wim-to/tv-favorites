@@ -13,9 +13,16 @@ class NuvioAddonTest {
     fun `the address carries the household and its key`() {
         val household = Household("ABCDEFGHIJKLMNOPQRSTUVWX", "abcdefghijklmnopqrstuvwxyz012345")
         assertEquals(
-            "https://tv-favorites-nuvio.wim-8af.workers.dev/ABCDEFGHIJKLMNOPQRSTUVWX~abcdefghijklmnopqrstuvwxyz012345/manifest.json",
+            "https://tvfavorites.wim.to/ABCDEFGHIJKLMNOPQRSTUVWX~abcdefghijklmnopqrstuvwxyz012345/manifest.json",
             NuvioAddon.address(household),
         )
+    }
+
+    @Test
+    fun `the app uses the address the add-on is deployed at`() {
+        val file = listOf(File("../nuvio-addon/wrangler.toml"), File("nuvio-addon/wrangler.toml")).first { it.exists() }
+        val host = Regex("""pattern\s*=\s*"([^"]+)"\s*,\s*custom_domain\s*=\s*true""").find(file.readText())?.groupValues?.get(1)
+        assertEquals("https://$host", NuvioAddon.BASE_URL)
     }
 
     @Test
