@@ -45,6 +45,8 @@ Automatic: `.github/workflows/nuvio-addon.yml` tests and deploys on every change
 on `main`. It needs two repository secrets (Settings › Secrets and variables › Actions):
 - `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the template **Edit Cloudflare Workers**.
 - `CLOUDFLARE_ACCOUNT_ID`: the account id (Cloudflare dashboard › Workers & Pages, right side).
+  It must be the account that holds the `wim.to` zone: the add-on is served at
+  `https://tvfavorites.wim.to` (a custom domain in `wrangler.toml`; `workers.dev` is off).
 
 `FIREBASE_API_KEY` (already there for the app) is passed on to the Worker as a secret. The KV
 namespace for the add-on's identity is created by the first deploy (Wrangler's automatic

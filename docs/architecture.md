@@ -135,7 +135,8 @@ An addition to the app's own TV screens and home screen rows, for people who bro
 - **Address:** `NuvioAddon.address` (TV: Settings › Nuvio add-on, with a QR code; phone: Settings › Nuvio add-on, with Copy and Share).
   The service names are copied in `nuvio-addon/src/services.json`; `NuvioAddonTest` checks them.
 - **Deploy:** `.github/workflows/nuvio-addon.yml` on changes in `nuvio-addon/` (needs the
-  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets; passes `FIREBASE_API_KEY` on).
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets of the account with the `wim.to` zone;
+  passes `FIREBASE_API_KEY` on). Served at `https://tvfavorites.wim.to` only (custom domain).
 
 ## Conventions
 - **Single `app` module.** Logic in plain Kotlin under `logic/`, tested on the JVM.

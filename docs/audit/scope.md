@@ -7,7 +7,7 @@
 
 ## Out of scope (not contacted, not tested)
 - Firebase / Firestore / Identity Toolkit project `tv-favorites` (project number 283263363436; Android app ids `1:283263363436:android:2e6198b5a4933b6e266b49` release, `...:f102f059eaf45295266b49` debug) and its deployed rules (could not be compared with the repo copy).
-- Production Worker `https://tv-favorites-nuvio.wim-8af.workers.dev` (Cloudflare account, KV namespace `IDENTITY`).
+- Production Worker `https://tv-favorites-nuvio.wim-8af.workers.dev` (moved to `https://tvfavorites.wim.to` on 2026-12-06) (Cloudflare account, KV namespace `IDENTITY`).
 - `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firestore.googleapis.com` (called by the Worker), Cloudflare API, GitHub Actions secrets `FIREBASE_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, signing keystore secrets (release.yml).
 - Third-party pages the app reads when a link is shared (any streaming site), picture hosts, Nuvio / Stremio clients, Play Store / Play Services code scanner.
 - Gradle builds, emulator and screenshot runs (CI is the baseline).

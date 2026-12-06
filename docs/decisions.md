@@ -371,3 +371,14 @@ Three proposals from the audit of this date (`docs/audit/report.md`), approved b
   judged a bigger risk than what it would remove. What would make both possible: publishing
   through Google Play, and a tested, automatic deploy of the rules (finding TVF-15). Until then a
   budget alert in the Firebase console is the cheap safeguard.
+
+## 2026-12-06: The Nuvio add-on moves to tvfavorites.wim.to
+The add-on ran on a separate Cloudflare account (`tv-favorites-nuvio.wim-8af.workers.dev`). The
+owner wanted it in the same account as the other servers (the one with the `wim.to` zone).
+Cloudflare can't move a Worker between accounts, so it is deployed again there, at its own address
+`https://tvfavorites.wim.to` (a custom domain, `workers.dev` and preview addresses off, as for the
+other servers). Its own address means a later move between accounts no longer changes it.
+The new deploy gets a new KV namespace and so a new anonymous Firebase identity; it joins each
+household again with the key in the address, as before. The address in Nuvio changes: an add-on
+added with the old address keeps working only while the old Worker runs, so add the new address
+(Settings › Nuvio add-on) and remove the old one before the old Worker is deleted.
