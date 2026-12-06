@@ -49,5 +49,5 @@ on `main`. It needs two repository secrets (Settings â€º Secrets and variables â
   `https://tvfavorites.wim.to` (a custom domain in `wrangler.toml`; `workers.dev` is off).
 
 `FIREBASE_API_KEY` (already there for the app) is passed on to the Worker as a secret. The KV
-namespace for the add-on's identity is created by the first deploy (Wrangler's automatic
-provisioning, so `wrangler.toml` has no id) and reused after that. Nothing to create by hand.
+namespace for the add-on's identity is `tv-favorites-nuvio-identity` in the wim.to account; its id
+is in `wrangler.toml`. In another account, create a namespace and put its id there.
