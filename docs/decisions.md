@@ -2,6 +2,15 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-15: Material 3 parts instead of hand-built ones (phone)
+
+- Settings rows that open a page or hold a switch (without a warning line) use Material's
+  `SegmentedListItem`, so they get its pressed shape and a dimmed look when disabled. Switch rows
+  keep switch semantics for screen readers.
+- The phone's icon-only buttons (back, settings, open, delete) show their label in a tooltip on
+  long press (`ui/theme/Tooltips.kt`) and use `IconButtonDefaults.shapes()`; text buttons use
+  `ButtonDefaults.shapes()`. The TV screens are unchanged.
+
 ## 2026-12-05: Material 3 Expressive, experimental APIs included
 
 - The owner's choice, for all of the owner's Android apps: use the newest Material 3 Expressive components,

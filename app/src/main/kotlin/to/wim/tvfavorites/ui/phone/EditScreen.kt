@@ -17,10 +17,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -55,13 +57,14 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
-import to.wim.tvfavorites.launch.OpenFavoriteActivity
 import to.wim.tvfavorites.launch.Launcher
+import to.wim.tvfavorites.launch.OpenFavoriteActivity
 import to.wim.tvfavorites.logic.Draft
 import to.wim.tvfavorites.logic.FavoriteLimits
 import to.wim.tvfavorites.logic.ServiceCatalog
 import to.wim.tvfavorites.logic.SharedLink
 import to.wim.tvfavorites.ui.theme.AppShapes
+import to.wim.tvfavorites.ui.theme.IconTooltip
 import to.wim.tvfavorites.ui.theme.SkeletonBlock
 import to.wim.tvfavorites.ui.theme.SkeletonLine
 import to.wim.tvfavorites.ui.theme.readableWidth
@@ -120,14 +123,21 @@ fun EditScreen(
         onBack = onBack,
         actions = {
             if (item != null) {
-                IconButton(onClick = {
-                    val result = Launcher(context).openOnPhone(item.url)
-                    OpenFavoriteActivity.showResult(context, result, ServiceCatalog.nameOf(item.serviceId))
-                }) {
-                    Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = stringResource(R.string.action_open))
+                IconTooltip(stringResource(R.string.action_open)) {
+                    IconButton(
+                        onClick = {
+                            val result = Launcher(context).openOnPhone(item.url)
+                            OpenFavoriteActivity.showResult(context, result, ServiceCatalog.nameOf(item.serviceId))
+                        },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = stringResource(R.string.action_open))
+                    }
                 }
-                IconButton(onClick = { confirmDelete = true }) {
-                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.action_delete))
+                IconTooltip(stringResource(R.string.action_delete)) {
+                    IconButton(onClick = { confirmDelete = true }, shapes = IconButtonDefaults.shapes()) {
+                        Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.action_delete))
+                    }
                 }
             }
         },
@@ -158,7 +168,7 @@ fun EditScreen(
                     onBack()
                 }) { Text(stringResource(R.string.action_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
@@ -186,8 +196,10 @@ private fun DetailsForm(
             TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                    IconTooltip(stringResource(R.string.action_back)) {
+                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                        }
                     }
                 },
                 actions = { actions() },
@@ -272,6 +284,7 @@ private fun DetailsForm(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(
                         onClick = { onSave(current) },
+                        shapes = ButtonDefaults.shapes(),
                         enabled = current.title.isNotBlank() && current.url.startsWith("http") && !titleTooLong && !linkTooLong,
                     ) {
                         Text(stringResource(R.string.action_save))
@@ -350,7 +363,7 @@ private fun ServiceChoiceDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 

@@ -8,9 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -36,11 +37,11 @@ import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
-import to.wim.tvfavorites.logic.NuvioAddon
 import to.wim.tvfavorites.data.DeviceState
 import to.wim.tvfavorites.data.Settings
 import to.wim.tvfavorites.data.ThemeMode
 import to.wim.tvfavorites.data.await
+import to.wim.tvfavorites.logic.NuvioAddon
 import to.wim.tvfavorites.logic.Pairing
 import to.wim.tvfavorites.logic.ServiceSummary
 import to.wim.tvfavorites.ui.theme.AppearanceSettings
@@ -222,7 +223,7 @@ fun SettingsScreen(
                     scope.launch { app.library.leave() }
                 }) { Text(stringResource(R.string.unpair_action)) }
             },
-            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
