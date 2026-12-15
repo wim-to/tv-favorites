@@ -19,7 +19,7 @@ object Joining {
      * What to add to [theirs] (the list of the TV being joined). Only a list that was on this
      * phone alone ([ownList], null when the phone was sharing another TV's list) is brought along:
      * a list shared with another TV belongs to that TV's household and never moves into this one.
-     * A favorite the shared list would refuse ([FavoriteLimits]) is left out.
+     * A favorite the shared list would refuse is made to fit or left out ([FavoriteLimits.fitting]).
      */
     fun carryOver(ownList: Library?, theirs: Library): CarryOver {
         if (ownList == null) return CarryOver()

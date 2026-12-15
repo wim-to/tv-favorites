@@ -18,6 +18,13 @@ object FavoriteLimits {
 
     fun fits(item: Favorite): Boolean = !titleTooLong(item.title) && !linkTooLong(item.url)
 
-    /** The favorites the shared list accepts; one that is too long is left out, the others still go. */
-    fun fitting(items: List<Favorite>): List<Favorite> = items.filter(::fits)
+    /**
+     * The favorites as the shared list accepts them. A title that is too long is shortened (the
+     * favorite still works, and pairing deletes the phone's own copy afterwards); a link that is
+     * too long can't be shortened without breaking it and is left out. The others still go.
+     */
+    fun fitting(items: List<Favorite>): List<Favorite> =
+        items
+            .map { if (titleTooLong(it.title)) it.copy(title = it.title.trim().take(TITLE).trimEnd()) else it }
+            .filter(::fits)
 }

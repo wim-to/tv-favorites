@@ -52,7 +52,7 @@ class JoiningTest {
     }
 
     @Test
-    fun `a favorite the shared list would refuse is left out, the others still go`() {
+    fun `a too-long title is shortened, a too-long link is left out, the others still go`() {
         val own =
             Library(
                 favorites =
@@ -64,7 +64,8 @@ class JoiningTest {
                     ),
             )
         val carry = Joining.carryOver(own, theirs)
-        assertEquals(listOf("m1", "m2"), carry.favorites.map { it.id })
-        assertEquals(listOf(-3L, -2L), carry.favorites.map { it.position })
+        assertEquals(listOf("m1", "long-title", "m2"), carry.favorites.map { it.id })
+        assertEquals(500, carry.favorites[1].title.length)
+        assertEquals(listOf(-4L, -3L, -2L), carry.favorites.map { it.position })
     }
 }
