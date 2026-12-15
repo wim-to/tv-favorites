@@ -28,6 +28,7 @@ app/src/main/kotlin/to/wim/tvfavorites/
     Pairing               Household ids and the QR code's content.
     ChannelPlan           The home screen rows and their tiles; finding rows again, updating tiles.
     LongPress             A short or a long press of the remote's OK button.
+    TvNavigation          The TV's pages and where Back leads (the phone code returns to where it opened).
   data/
     LibraryStore          LocalLibraryStore (JSON file) and the interface.
     CloudLibraryStore     Firestore: households/<id>/{members,favorites,settings}.
