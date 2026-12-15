@@ -27,12 +27,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -56,8 +58,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -96,6 +101,50 @@ fun TileGroup(
 private fun tileColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
 
 /**
+ * A tile row that does something when tapped: Material's segmented list item, so the tile keeps
+ * its shape and colour at rest and rounds its corners while pressed. With [checked] the row is
+ * one accessible switch and [onClick] flips it.
+ */
+@Composable
+private fun TileButton(
+    title: String,
+    summary: String?,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    checked: Boolean? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val color = MaterialTheme.colorScheme.surfaceContainer
+    val semantics =
+        if (checked != null) {
+            Modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            }
+        } else {
+            Modifier.semantics { role = Role.Button }
+        }
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.shapes(shape = AppShapes.Tile),
+        modifier = Modifier.fillMaxWidth().then(semantics),
+        enabled = enabled,
+        leadingContent = leading,
+        trailingContent = trailing,
+        supportingContent = summary?.let { { Text(it) } },
+        colors =
+            ListItemDefaults.segmentedColors(
+                containerColor = color,
+                disabledContainerColor = color,
+                selectedContainerColor = color,
+            ),
+    ) {
+        Text(title)
+    }
+}
+
+/**
  * The settings screen: a large top app bar that collapses on scroll, over one list of
  * [SettingsSection]s, ending with a [SettingsFooter].
  */
@@ -118,8 +167,10 @@ fun SettingsScaffold(
             LargeTopAppBar(
                 title = { Text(title, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = backLabel)
+                    IconTooltip(backLabel) {
+                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = backLabel)
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -202,6 +253,18 @@ fun SwitchSetting(
     warning: String? = null,
     onWarningClick: (() -> Unit)? = null,
 ) {
+    if (warning == null) {
+        TileButton(
+            title = title,
+            summary = summary,
+            enabled = enabled,
+            checked = checked,
+            onClick = { onCheckedChange(!checked) },
+            leading = icon?.let { { Icon(it, contentDescription = null) } },
+            trailing = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        )
+        return
+    }
     Column(Modifier.groupTile()) {
         ListItem(
             headlineContent = { Text(title) },
@@ -245,13 +308,13 @@ fun SettingItem(
     icon: Painter? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = summary?.let { { Text(it) } },
-        leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
-        trailingContent = trailing,
-        colors = tileColors(),
-        modifier = Modifier.groupTile().clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    TileButton(
+        title = title,
+        summary = summary,
+        enabled = enabled,
+        onClick = onClick,
+        leading = icon?.let { { Icon(it, contentDescription = null) } },
+        trailing = trailing,
     )
 }
 

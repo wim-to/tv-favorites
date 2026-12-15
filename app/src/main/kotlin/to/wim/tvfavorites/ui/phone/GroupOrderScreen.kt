@@ -18,11 +18,11 @@ import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.ui.theme.DragHandle
-import to.wim.tvfavorites.ui.theme.TileGroup
-import to.wim.tvfavorites.ui.theme.groupTile
 import to.wim.tvfavorites.ui.theme.ReorderableColumn
 import to.wim.tvfavorites.ui.theme.SettingsBlock
 import to.wim.tvfavorites.ui.theme.SettingsScaffold
+import to.wim.tvfavorites.ui.theme.TileGroup
+import to.wim.tvfavorites.ui.theme.groupTile
 
 /** Settings › Service order: the order of the groups on the phone and the rows on the TV. */
 @Composable

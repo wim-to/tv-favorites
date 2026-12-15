@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -118,9 +119,9 @@ fun OverrideDialog(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(ServiceOverride(pkg, template)) }) { Text(stringResource(R.string.action_save)) } },
+        confirmButton = { TextButton(onClick = { onSave(ServiceOverride(pkg, template)) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_save)) } },
         dismissButton = {
-            TextButton(onClick = { onSave(ServiceOverride()) }) { Text(stringResource(R.string.action_reset)) }
+            TextButton(onClick = { onSave(ServiceOverride()) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_reset)) }
         },
     )
 }

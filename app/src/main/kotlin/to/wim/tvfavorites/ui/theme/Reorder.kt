@@ -34,8 +34,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import to.wim.tvfavorites.R
 import kotlinx.coroutines.delay
+import to.wim.tvfavorites.R
 
 // Design kit for this app.
 // Reordering looks and works the same everywhere: a drag handle at the end of each row, the
