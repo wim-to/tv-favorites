@@ -24,7 +24,7 @@ class FavoriteLimitsTest {
     }
 
     @Test
-    fun `a favorite that is too long is left out, the others stay in order`() {
+    fun `a too-long title is shortened, a too-long link is left out, the order stays`() {
         val items =
             listOf(
                 fav("a"),
@@ -33,7 +33,10 @@ class FavoriteLimitsTest {
                 fav("long-link", url = "https://x/" + "p".repeat(2000)),
                 fav("c"),
             )
-        assertEquals(listOf("a", "b", "c"), FavoriteLimits.fitting(items).map { it.id })
+        val fitting = FavoriteLimits.fitting(items)
+        assertEquals(listOf("a", "long-title", "b", "c"), fitting.map { it.id })
+        assertEquals(500, fitting[1].title.length)
+        assertTrue(fitting.all(FavoriteLimits::fits))
         assertTrue(FavoriteLimits.fits(fav("ok", title = "t".repeat(500))))
     }
 }
