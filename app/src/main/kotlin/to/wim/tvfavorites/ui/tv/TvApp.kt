@@ -16,12 +16,11 @@ import androidx.tv.material3.darkColorScheme
 import kotlinx.coroutines.delay
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
+import to.wim.tvfavorites.logic.TvNavigation
+import to.wim.tvfavorites.logic.TvRoute
 import to.wim.tvfavorites.tv.HomeChannels
 import to.wim.tvfavorites.ui.theme.AppTheme
 import to.wim.tvfavorites.data.ThemeMode
-
-/** The TV's pages. */
-enum class TvRoute { Home, Pair, Settings, Services, Rows, RowOrder, Nuvio }
 
 /**
  * The TV app: works on its own once set up. It keeps the shared list and the home screen rows
@@ -32,6 +31,8 @@ fun TvApp() {
     val app = LocalContext.current.app
     val context = LocalContext.current
     var route by rememberSaveable { mutableStateOf(TvRoute.Home) }
+    // The page the code to connect a phone was opened from: Done and Back return there.
+    var pairFrom by rememberSaveable { mutableStateOf(TvRoute.Home) }
     val connection by app.library.connection.collectAsStateWithLifecycle()
     val library by app.library.library.collectAsStateWithLifecycle()
 
@@ -51,7 +52,7 @@ fun TvApp() {
     }
 
     BackHandler(enabled = route != TvRoute.Home) {
-        route = if (route in setOf(TvRoute.Services, TvRoute.Rows, TvRoute.RowOrder, TvRoute.Nuvio)) TvRoute.Settings else TvRoute.Home
+        route = TvNavigation.back(route, pairFrom)
     }
 
     // Material 3 for dialogs and text fields, TV Material for focusable cards and buttons; TVs are dark.
@@ -94,13 +95,13 @@ fun TvApp() {
                 when (route) {
                     TvRoute.Home ->
                         TvHomeScreen(
-                            onPair = { route = TvRoute.Pair },
+                            onPair = { pairFrom = TvRoute.Home; route = TvRoute.Pair },
                             onSettings = { route = TvRoute.Settings },
                         )
-                    TvRoute.Pair -> TvPairScreen(onDone = { route = TvRoute.Home })
+                    TvRoute.Pair -> TvPairScreen(onDone = { route = TvNavigation.back(TvRoute.Pair, pairFrom) })
                     TvRoute.Settings ->
                         TvSettingsScreen(
-                            onPair = { route = TvRoute.Pair },
+                            onPair = { pairFrom = TvRoute.Settings; route = TvRoute.Pair },
                             onServices = { route = TvRoute.Services },
                             onRows = { route = TvRoute.Rows },
                             onRowOrder = { route = TvRoute.RowOrder },
