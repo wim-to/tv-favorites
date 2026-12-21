@@ -3,6 +3,7 @@ package to.wim.tvfavorites.data
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +57,8 @@ data class SyncTiming(
     /** For a list to load before the screens say it can't be reached. */
     val load: Long = 10_000,
     val firstRetry: Long = 2_000,
+    /** How long reading must go well after an error before the error is over. */
+    val recovered: Long = 3_000,
     val lastRetry: Long = 300_000,
 ) {
     fun retryDelay(failures: Int): Long = (firstRetry shl failures.coerceAtMost(16)).coerceAtMost(lastRetry)
@@ -144,13 +147,24 @@ class LibraryRepository(
                     if (_problem.value == null) _problem.value = SyncProblem.Offline
                 }
             var failures = 0
+            var recovering: Job? = null
             from.store.library
                 .onEach {
                     slow.cancel()
-                    failures = 0
-                    _problem.value = null
+                    if (failures == 0) {
+                        _problem.value = null
+                    } else if (recovering?.isActive != true) {
+                        // The device's own copy of the list comes first, also when the server is about to refuse again.
+                        recovering =
+                            launch {
+                                delay(timing.recovered)
+                                failures = 0
+                                _problem.value = null
+                            }
+                    }
                 }.retryWhen { e, _ ->
                     slow.cancel()
+                    recovering?.cancel()
                     log("List could not be read", e)
                     val problem = problemOf(e)
                     _problem.value = problem
@@ -292,10 +306,20 @@ class LibraryRepository(
         }
         // Switch first, empty the local list after: an emptied list is never shown as the list.
         device.setHousehold(household)
-        val copied = own.favorites.map { it.id }.toSet()
-        val addedMeanwhile = local.library.value.favorites.filterNot { it.id in copied }
-        if (addedMeanwhile.isNotEmpty()) attempt("Copying") { online { target.add(FavoriteLimits.fitting(addedMeanwhile)) } }
+        val changed = local.library.value
+        if (changed != own) attempt("Copying") { online { target.addChanges(own, changed, copied = carry.favorites.map { it.id }.toSet()) } }
         local.clear()
+    }
+
+    /** What changed on this phone while its list ([before]) was being copied. */
+    private suspend fun LibraryStore.addChanges(before: Library, after: Library, copied: Set<String>) {
+        val old = before.favorites.associateBy { it.id }
+        val kept = after.favorites.map { it.id }.toSet()
+        add(FavoriteLimits.fitting(after.favorites.filter { it.id !in old }))
+        FavoriteLimits.fitting(after.favorites.filter { it.id in copied && it != old[it.id] }).forEach { update(it) }
+        (copied - kept).forEach { delete(it) }
+        after.overrides.filter { (service, value) -> before.overrides[service] != value }.forEach { (service, value) -> setOverride(service, value) }
+        if (after.groupOrder != before.groupOrder) setGroupOrder(after.groupOrder)
     }
 
     /** Runs in the app's scope, so leaving the screen doesn't stop it halfway. */

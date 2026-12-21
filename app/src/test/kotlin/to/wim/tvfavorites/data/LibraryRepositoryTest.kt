@@ -41,7 +41,7 @@ class LibraryRepositoryTest {
     private val other = Household("other", "key2")
 
     private fun repository() =
-        LibraryRepository(scope, device, local, { cloud }, SyncTiming(network = 300, load = 300, firstRetry = 20, lastRetry = 40))
+        LibraryRepository(scope, device, local, { cloud }, SyncTiming(network = 300, load = 300, firstRetry = 20, recovered = 60, lastRetry = 40))
 
     private fun fav(id: String, position: Long = 0) = Favorite(id = id, title = "T$id", url = "https://x.org/$id", serviceId = "x.org", position = position)
 
@@ -149,6 +149,27 @@ class LibraryRepositoryTest {
         }
 
     @Test
+    fun `a favorite edited or deleted while the phone connects arrives that way`() =
+        test {
+            local.add(listOf(fav("edited"), fav("deleted", 1)))
+            val copying = CompletableDeferred<Unit>()
+            val go = CompletableDeferred<Unit>()
+            cloud.beforeAdd = {
+                copying.complete(Unit)
+                go.await()
+            }
+            val joining = launch { repository().join(tv) }
+            copying.await()
+            local.update(fav("edited").copy(title = "New"))
+            local.delete("deleted")
+            local.setOverride("x.org", ServiceOverride(packageName = "p"))
+            go.complete(Unit)
+            joining.join()
+            assertEquals(listOf("New"), cloud.list(tv).value.favorites.map { it.title })
+            assertEquals("p", cloud.list(tv).value.overrides["x.org"]?.packageName)
+        }
+
+    @Test
     fun `switching TVs carries nothing of the old list to the new one`() =
         test {
             device.household.value = tv
@@ -185,7 +206,25 @@ class LibraryRepositoryTest {
             cloud.list(tv).value = Library(listOf(fav("a"), fav("b")))
             cloud.readError = null
             repository.library.first { it?.favorites?.size == 2 }
-            assertNull(repository.problem.value)
+            repository.problem.first { it == null }
+        }
+
+    @Test
+    fun `the device's own copy of a refused list doesn't hide the problem`() =
+        test {
+            device.household.value = tv
+            cloud.list(tv).value = Library(listOf(fav("a")))
+            cloud.copyFirst = true
+            cloud.readError = SyncException(SyncProblem.NoAccess)
+            cloud.joinError = SyncException(SyncProblem.NoAccess)
+            val repository = repository()
+            repository.problem.first { it == SyncProblem.NoAccess }
+            val shown = mutableListOf<SyncProblem?>()
+            val watching = launch { repository.problem.collect { shown += it } }
+            delay(300)
+            watching.cancel()
+            assertEquals(listOf<SyncProblem?>(SyncProblem.NoAccess), shown)
+            assertEquals(listOf("a"), repository.titles())
         }
 
     @Test
@@ -270,6 +309,9 @@ class LibraryRepositoryTest {
 
         @Volatile var silent = false
 
+        /** The list on the device comes before the server's refusal, as with Firestore. */
+        @Volatile var copyFirst = false
+
         @Volatile var readError: Exception? = null
 
         @Volatile var serverReadError: Exception? = null
@@ -298,6 +340,7 @@ class LibraryRepositoryTest {
                 override val library: Flow<Library> =
                     flow {
                         if (silent) awaitCancellation()
+                        if (copyFirst) emit(list.value)
                         kotlinx.coroutines.flow.combine(list, broken) { l, _ -> l }.collect { l ->
                             readError?.let { throw it }
                             emit(l)
@@ -310,11 +353,15 @@ class LibraryRepositoryTest {
                     list.value = list.value.let { it.copy(favorites = it.favorites + items) }
                 }
 
-                override suspend fun update(item: Favorite) = Unit
+                override suspend fun update(item: Favorite) {
+                    list.value = list.value.let { l -> l.copy(favorites = l.favorites.map { if (it.id == item.id) item else it }) }
+                }
 
                 override suspend fun updatePositions(items: List<Favorite>) = Unit
 
-                override suspend fun delete(id: String) = Unit
+                override suspend fun delete(id: String) {
+                    list.value = list.value.let { l -> l.copy(favorites = l.favorites.filterNot { it.id == id }) }
+                }
 
                 override suspend fun setOverride(serviceId: String, value: ServiceOverride) {
                     list.value = list.value.let { it.copy(overrides = it.overrides + (serviceId to value)) }

@@ -59,7 +59,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.view.ViewConfiguration
-import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Card
 import androidx.tv.material3.MaterialTheme
@@ -103,10 +102,6 @@ fun TvHomeScreen(
     fun open(item: Favorite) {
         val result = Launcher(context).open(item.url, item.serviceId, library?.overrides?.get(item.serviceId))
         OpenFavoriteActivity.showResult(context, result, ServiceCatalog.nameOf(item.serviceId))
-    }
-
-    LaunchedEffect(Unit) {
-        app.library.changeFailed.collect { Toast.makeText(context, R.string.change_failed, Toast.LENGTH_LONG).show() }
     }
 
     val items = library?.favorites

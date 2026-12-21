@@ -99,9 +99,6 @@ fun HomeScreen(
         // Without a list the screen itself says it.
         problem?.takeIf { library != null }?.let { snackbar.showSnackbar(resources.getString(syncText(it, onTv = false))) }
     }
-    LaunchedEffect(Unit) {
-        app.library.changeFailed.collect { snackbar.showSnackbar(resources.getString(R.string.change_failed)) }
-    }
 
     Scaffold(
         topBar = {

@@ -60,6 +60,8 @@ screen and which item has the focus with `uiautomator` (`scripts/emulator_ui.py`
 - a list with three favorites in two services: the rows "All", "VRT MAX" and "VTM GO", and the
   remote moving down from Settings to a card in the last row; each row shows its number of
   favorites and the card with the focus says "Hold OK for options";
+- a card's options with a long press of OK, the edit dialog, and Move: the remote stays on the card
+  when it moves past the edge of the screen;
 - the order of the rows: pick a row up with OK, move it down, put it down; the new order is stored;
 - the largest font size: the remote still reaches Settings and its pages;
 - no crash or freeze in the log, and the app still runs at the end.
@@ -79,8 +81,7 @@ How it works and what it needs:
   focus, `check_open` then presses OK on it, `check_text` looks at what appeared.
 
 **Not covered** (needs something the emulator doesn't have, or the remote can't do through `adb`):
-a long press of OK on a card (Open, Move, Edit, Delete: `adb` can't hold a key down for half a
-second), opening a favorite in a streaming app (none installed), connecting a phone and the QR
+deleting a favorite, opening a favorite in a streaming app (none installed), connecting a phone and the QR
 codes (need the Firebase key and the network), the Nuvio add-on screen (needs a connected TV), the
 TV home screen rows (the emulator's launcher), and the phone screens (this is a TV emulator).
 Those stay in the manual checklist. Possible later step: a debug-only fake for the connection, so

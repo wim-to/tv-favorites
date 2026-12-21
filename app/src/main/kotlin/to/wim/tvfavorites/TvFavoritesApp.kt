@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.util.Log
+import android.widget.Toast
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -15,8 +16,9 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import to.wim.tvfavorites.data.DetailsFetcher
@@ -73,6 +75,14 @@ class TvFavoritesApp : Application(), SingletonImageLoader.Factory {
 
     /** True on an Android TV (or any device without a touch screen that runs the TV launcher). */
     val isTv: Boolean by lazy { isTelevision(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Here and not on a screen: the change may have been made on a screen that is closed by now.
+        scope.launch {
+            library.changeFailed.collect { Toast.makeText(this@TvFavoritesApp, R.string.change_failed, Toast.LENGTH_LONG).show() }
+        }
+    }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader

@@ -50,10 +50,10 @@
     <string name="launch_no_app">%1$s isn’t installed on this device</string>
     <string name="list_unavailable">Your list isn’t available</string>
     <string name="sync_offline">Couldn’t reach your list. Check your internet connection.</string>
-    <string name="sync_no_access">This device no longer has access to the list. Scan the code on your TV again.</string>
-    <string name="tv_sync_no_access">This TV no longer has access to its list.</string>
+    <string name="sync_no_access">This device no longer has access to the list. Open Settings and scan the code on your TV again.</string>
+    <string name="tv_sync_no_access">This TV no longer has access to its list. Trying again.</string>
     <string name="sync_failed">Your list couldn’t be read. Trying again.</string>
-    <string name="change_failed">That change couldn’t be saved</string>
+    <string name="change_failed">That change couldn’t be saved. Try again.</string>
     <string name="sync_unavailable">Sync with a TV isn’t available in this build.</string>
     <string name="settings_title">Settings</string>
     <string name="section_connection">Connection</string>

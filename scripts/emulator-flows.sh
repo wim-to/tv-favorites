@@ -248,6 +248,39 @@ check_open settings "Instellingen"
 check_text page "Streamingapps" 10
 adb shell cmd locale set-app-locales "$PKG" --locales ""
 
+# ------------------------------------------------------------------ moving a card past the edge of the screen
+# The card's options, then Move: the remote stays on the card when it moves out of the visible part of the row.
+FLOW=move-card
+adb shell am force-stop "$PKG"
+python3 -c 'import json; print(json.dumps({"favorites": [{"id": f"card{i}", "title": f"Card {i}", "url": f"https://www.vrt.be/vrtmax/a-z/card-{i}/", "serviceId": "vrtmax", "position": i, "addedAt": i} for i in range(1, 9)]}))' > "$OUT/favorites.json"
+store_favorites
+start_app
+check_text opens "Card 1" 20
+if focus_on "Card" KEYCODE_DPAD_DOWN 4 && focus_on "Card 1" KEYCODE_DPAD_LEFT 8; then
+  adb shell input keyevent --longpress KEYCODE_DPAD_CENTER
+  sleep 1.5
+fi
+check_text options "Delete" 5
+check_open edit "Edit"
+check_text edit-dialog "Description" 5
+back
+focus_on "Card 1" KEYCODE_DPAD_LEFT 8
+adb shell input keyevent --longpress KEYCODE_DPAD_CENTER
+sleep 1.5
+check_open pick-up "Move"
+key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
+sleep 1
+dump
+shot "$FLOW-far"
+if $UI focused "$OUT/ui.xml" "Card 1"; then
+  result OK far "the remote is still on Card 1 after six steps to the right" "$FLOW-far.png"
+else
+  result FAIL far "the remote lost Card 1 while moving it" "$FLOW-far.png"
+fi
+# One more step and OK: still the same card, now last, and put down.
+key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
+check_text put-down "Hold OK for options" 5
+
 # ------------------------------------------------------------------ a list with favorites: rows and cards
 FLOW=rows
 seed_favorites
@@ -284,39 +317,6 @@ key KEYCODE_DPAD_DOWN
 sleep 1.5
 check_file stored favorites.json '"groupOrder":\["vtmgo","vrtmax"\]' "the new row order (VTM GO before VRT MAX) is saved"
 key KEYCODE_DPAD_CENTER
-
-# ------------------------------------------------------------------ moving a card past the edge of the screen
-# The card's options, then Move: the remote stays on the card when it moves out of the visible part of the row.
-FLOW=move-card
-adb shell am force-stop "$PKG"
-python3 -c 'import json; print(json.dumps({"favorites": [{"id": f"card{i}", "title": f"Card {i}", "url": f"https://www.vrt.be/vrtmax/a-z/card-{i}/", "serviceId": "vrtmax", "position": i, "addedAt": i} for i in range(1, 9)]}))' > "$OUT/favorites.json"
-store_favorites
-start_app
-check_text opens "Card 1" 20
-if focus_on "Card 1" KEYCODE_DPAD_DOWN 4; then
-  adb shell input keyevent --longpress KEYCODE_DPAD_CENTER
-  sleep 1.5
-fi
-check_text options "Delete" 5
-check_open edit "Edit"
-check_text edit-dialog "Description" 5
-back
-focus_on "Card 1" KEYCODE_DPAD_DOWN 4
-adb shell input keyevent --longpress KEYCODE_DPAD_CENTER
-sleep 1.5
-check_open pick-up "Move"
-key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
-sleep 1
-dump
-shot "$FLOW-far"
-if $UI focused "$OUT/ui.xml" "Card 1"; then
-  result OK far "the remote is still on Card 1 after six steps to the right" "$FLOW-far.png"
-else
-  result FAIL far "the remote lost Card 1 while moving it" "$FLOW-far.png"
-fi
-# One more step and OK: still the same card, now last, and put down.
-key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
-check_text put-down "Hold OK for options" 5
 
 # ------------------------------------------------------------------ largest text
 # With the biggest font size the remote still reaches Settings and its pages.

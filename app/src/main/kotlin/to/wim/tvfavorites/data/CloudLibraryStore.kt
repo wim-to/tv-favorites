@@ -3,6 +3,7 @@ package to.wim.tvfavorites.data
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -120,9 +121,19 @@ class CloudLibraryStore(
             try {
                 batch.commit().await()
             } catch (e: FirebaseFirestoreException) {
-                if (e.code != FirebaseFirestoreException.Code.NOT_FOUND) throw e
+                if (!deletedElsewhere(e)) throw e
                 // One favorite was deleted on another device, which refuses the whole batch: the others one by one.
-                chunk.forEach { ignoringDeleted { favorites.document(it.id).update("position", it.position).await() } }
+                val refused =
+                    chunk.count {
+                        try {
+                            favorites.document(it.id).update("position", it.position).await()
+                            false
+                        } catch (one: FirebaseFirestoreException) {
+                            if (!deletedElsewhere(one)) throw one
+                            true
+                        }
+                    }
+                if (refused == chunk.size) throw e
             }
         }
     }
@@ -144,6 +155,10 @@ class CloudLibraryStore(
             if (e.code != FirebaseFirestoreException.Code.NOT_FOUND) throw e
             Unit
         }
+
+    /** The rules check the title of the result, so a position without a favorite is refused rather than not found. */
+    private fun deletedElsewhere(e: FirebaseFirestoreException) =
+        e.code == FirebaseFirestoreException.Code.NOT_FOUND || e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
 
     companion object {
         private fun toOrder(doc: DocumentSnapshot?): List<String> = (doc?.get("order") as? List<*>)?.filterIsInstance<String>().orEmpty()
@@ -194,6 +209,7 @@ class FirebaseSharedLists(
 
     override suspend fun create(household: Household) {
         signIn()
+        askServer(root(household))
         try {
             root(household).set(mapOf("joinKey" to household.joinKey, "createdAt" to FieldValue.serverTimestamp())).await()
         } catch (e: FirebaseFirestoreException) {
@@ -205,6 +221,7 @@ class FirebaseSharedLists(
 
     override suspend fun join(household: Household) {
         val member = root(household).collection("members").document(signIn())
+        askServer(member)
         // The rules let a member record be written once. After a join that stopped halfway
         // this device is a member already, and writing the record again is refused.
         Membership.join(
@@ -232,6 +249,19 @@ class FirebaseSharedLists(
         }
 
     private fun root(household: Household) = db.collection("households").document(household.id)
+
+    /**
+     * Fails without a connection. Firestore would keep a write and send it much later, after the
+     * screen said that connecting failed, and every new try would add another one.
+     */
+    private suspend fun askServer(document: DocumentReference) {
+        try {
+            document.get(Source.SERVER).await()
+        } catch (e: FirebaseFirestoreException) {
+            // Refused is an answer too: this device isn't a member yet.
+            if (!refused(e)) throw e
+        }
+    }
 
     private fun refused(e: Throwable) = (e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
 

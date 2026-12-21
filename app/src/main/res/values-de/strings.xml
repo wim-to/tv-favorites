@@ -50,10 +50,10 @@
     <string name="launch_no_app">%1$s ist auf diesem Gerät nicht installiert</string>
     <string name="list_unavailable">Deine Liste ist nicht verfügbar</string>
     <string name="sync_offline">Deine Liste ist nicht erreichbar. Prüfe deine Internetverbindung.</string>
-    <string name="sync_no_access">Dieses Gerät hat keinen Zugriff mehr auf die Liste. Scanne den Code auf deinem Fernseher erneut.</string>
-    <string name="tv_sync_no_access">Dieser Fernseher hat keinen Zugriff mehr auf seine Liste.</string>
+    <string name="sync_no_access">Dieses Gerät hat keinen Zugriff mehr auf die Liste. Öffne die Einstellungen und scanne den Code auf deinem Fernseher erneut.</string>
+    <string name="tv_sync_no_access">Dieser Fernseher hat keinen Zugriff mehr auf seine Liste. Neuer Versuch läuft.</string>
     <string name="sync_failed">Deine Liste konnte nicht gelesen werden. Neuer Versuch läuft.</string>
-    <string name="change_failed">Diese Änderung konnte nicht gespeichert werden</string>
+    <string name="change_failed">Diese Änderung konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="sync_unavailable">Die Synchronisierung mit einem Fernseher ist in diesem Build nicht verfügbar.</string>
     <string name="settings_title">Einstellungen</string>
     <string name="section_connection">Verbindung</string>

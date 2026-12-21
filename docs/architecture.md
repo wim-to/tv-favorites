@@ -64,7 +64,7 @@ scripts/                Release helpers (Python/Java) and the emulator tests (em
 - Pairing, switching and disconnecting run one at a time in the app's scope (leaving the screen
   doesn't stop them halfway) and give up after 20 seconds without an answer. Joining reads the TV's
   list from the server first and stops when it can't: nothing on the TV or the phone has changed
-  then. Disconnecting first stores the copy on the phone, then lets go of the TV, and tells the
+  then. What is edited on the phone while it connects goes along. Disconnecting first stores the copy on the phone, then lets go of the TV, and tells the
   server afterwards; it is refused while the list isn't known, as the copy would be empty.
 - The rules refuse a favorite with a title over 500 or a link over 2,000 characters
   (`FavoriteLimits` has the same numbers). The Add and Edit forms and the TV's edit dialog say so
@@ -78,7 +78,8 @@ scripts/                Release helpers (Python/Java) and the emulator tests (em
   "not available" (`SyncProblem`), never empty: Firestore reports a list it never read as an empty
   one from its cache, which `CloudLibraryStore` skips.
 - Editing writes only what was edited, moving only positions, and a favorite deleted on another
-  device stays deleted.
+  device stays deleted. The rules answer PERMISSION_DENIED, not NOT_FOUND, to a new position for a
+  deleted favorite.
 - Firestore keeps a copy on the device, so the list works offline and catches up later. Writes
   are not awaited by the screens; a refused change is reported (`changeFailed`).
 - The local list is written to a new file that then replaces the old one. A file that can't be read

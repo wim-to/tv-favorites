@@ -50,10 +50,10 @@
     <string name="launch_no_app">%1$s no está instalado en este dispositivo</string>
     <string name="list_unavailable">Tu lista no está disponible</string>
     <string name="sync_offline">No se puede acceder a tu lista. Comprueba tu conexión a internet.</string>
-    <string name="sync_no_access">Este dispositivo ya no tiene acceso a la lista. Vuelve a escanear el código de tu TV.</string>
-    <string name="tv_sync_no_access">Esta TV ya no tiene acceso a su lista.</string>
+    <string name="sync_no_access">Este dispositivo ya no tiene acceso a la lista. Abre Ajustes y vuelve a escanear el código de tu TV.</string>
+    <string name="tv_sync_no_access">Esta TV ya no tiene acceso a su lista. Se está reintentando.</string>
     <string name="sync_failed">No se pudo leer tu lista. Se está reintentando.</string>
-    <string name="change_failed">No se pudo guardar ese cambio</string>
+    <string name="change_failed">No se pudo guardar ese cambio. Inténtalo de nuevo.</string>
     <string name="sync_unavailable">La sincronización con una TV no está disponible en esta versión.</string>
     <string name="settings_title">Ajustes</string>
     <string name="section_connection">Conexión</string>

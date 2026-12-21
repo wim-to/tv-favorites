@@ -50,10 +50,10 @@
     <string name="launch_no_app">%1$s is niet geïnstalleerd op dit toestel</string>
     <string name="list_unavailable">Je lijst is niet beschikbaar</string>
     <string name="sync_offline">Je lijst is niet bereikbaar. Controleer je internetverbinding.</string>
-    <string name="sync_no_access">Dit apparaat heeft geen toegang meer tot de lijst. Scan de code op je tv opnieuw.</string>
-    <string name="tv_sync_no_access">Deze tv heeft geen toegang meer tot zijn lijst.</string>
+    <string name="sync_no_access">Dit toestel heeft geen toegang meer tot de lijst. Open Instellingen en scan de code op je tv opnieuw.</string>
+    <string name="tv_sync_no_access">Deze tv heeft geen toegang meer tot zijn lijst. Er wordt opnieuw geprobeerd.</string>
     <string name="sync_failed">Je lijst kon niet worden gelezen. Er wordt opnieuw geprobeerd.</string>
-    <string name="change_failed">Die wijziging kon niet worden opgeslagen</string>
+    <string name="change_failed">Die wijziging kon niet worden opgeslagen. Probeer het opnieuw.</string>
     <string name="sync_unavailable">Synchroniseren met een tv is niet beschikbaar in deze versie.</string>
     <string name="settings_title">Instellingen</string>
     <string name="section_connection">Verbinding</string>
@@ -64,7 +64,7 @@
     <string name="pair_busy">Verbinden…</string>
     <string name="pair_done">Verbonden met je tv</string>
     <string name="pair_offline">Kon niet verbinden. Controleer je internetverbinding en probeer het opnieuw.</string>
-    <string name="pair_code_refused">Deze code werkt niet. Open de code opnieuw op je tv en scan ze.</string>
+    <string name="pair_code_refused">Deze code werkt niet. Open de code opnieuw op je tv en scan hem.</string>
     <string name="pair_failed">Kon niet verbinden. Probeer het opnieuw.</string>
     <string name="pair_wrong_code">Dat is geen TV Favorites-code</string>
     <string name="paired_title">Verbonden met tv</string>
@@ -72,8 +72,8 @@
     <string name="unpair_title">Loskoppelen van tv</string>
     <string name="unpair_body">Je lijst blijft op deze telefoon en de tv houdt zijn kopie.</string>
     <string name="unpair_action">Loskoppelen</string>
-    <string name="unpair_busy">Verbinding verbreken…</string>
-    <string name="unpair_failed">Kon de verbinding niet verbreken: je lijst is nog niet geladen. Controleer je internetverbinding en probeer het opnieuw.</string>
+    <string name="unpair_busy">Loskoppelen…</string>
+    <string name="unpair_failed">Kon niet loskoppelen: je lijst is nog niet geladen. Controleer je internetverbinding en probeer het opnieuw.</string>
     <string name="services_title">Streamingapps</string>
     <string name="services_body">De tv vindt de app van elke dienst zelf. Wijzig het hier als een serie niet opent.</string>
     <string name="services_in_list">In je lijst</string>

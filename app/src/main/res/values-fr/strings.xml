@@ -50,10 +50,10 @@
     <string name="launch_no_app">%1$s n’est pas installé sur cet appareil</string>
     <string name="list_unavailable">Votre liste n’est pas disponible</string>
     <string name="sync_offline">Votre liste est inaccessible. Vérifiez votre connexion Internet.</string>
-    <string name="sync_no_access">Cet appareil n’a plus accès à la liste. Scannez à nouveau le code sur votre téléviseur.</string>
-    <string name="tv_sync_no_access">Ce téléviseur n’a plus accès à sa liste.</string>
+    <string name="sync_no_access">Cet appareil n’a plus accès à la liste. Ouvrez les paramètres et scannez à nouveau le code sur votre TV.</string>
+    <string name="tv_sync_no_access">Cette TV n’a plus accès à sa liste. Nouvelle tentative en cours.</string>
     <string name="sync_failed">Votre liste n’a pas pu être lue. Nouvelle tentative en cours.</string>
-    <string name="change_failed">Cette modification n’a pas pu être enregistrée</string>
+    <string name="change_failed">Cette modification n’a pas pu être enregistrée. Réessayez.</string>
     <string name="sync_unavailable">La synchronisation avec une TV n’est pas disponible dans cette version.</string>
     <string name="settings_title">Paramètres</string>
     <string name="section_connection">Connexion</string>
@@ -64,7 +64,7 @@
     <string name="pair_busy">Connexion…</string>
     <string name="pair_done">Connecté à votre TV</string>
     <string name="pair_offline">Connexion impossible. Vérifiez votre connexion Internet et réessayez.</string>
-    <string name="pair_code_refused">Ce code ne fonctionne pas. Ouvrez à nouveau le code sur votre téléviseur et scannez-le.</string>
+    <string name="pair_code_refused">Ce code ne fonctionne pas. Ouvrez à nouveau le code sur votre TV et scannez-le.</string>
     <string name="pair_failed">Connexion impossible. Réessayez.</string>
     <string name="pair_wrong_code">Ce n’est pas un code TV Favorites</string>
     <string name="paired_title">Connecté à la TV</string>
