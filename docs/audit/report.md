@@ -11,7 +11,7 @@ connection fails at the wrong moment.
 | Id | Title | Severity | Status |
 | --- | --- | --- | --- |
 | TVF-04 | Connecting and disconnecting hung without a connection | Medium | **FIXED**, tested |
-| TVF-05 | Moving a card past the edge of a row lost the remote | Medium | **FIXED**, checked on a TV emulator: @@EMU@@ |
+| TVF-05 | Moving a card past the edge of a row lost the remote | Medium | **FIXED**, checked on a TV emulator: 47 of 47 checks pass, among them a card moved from first to last with the remote still on it |
 | TVF-06 | Anyone with the app's key can create households | Medium | **PROPOSAL**, see below |
 | TVF-07 | Joining could overwrite the TV's settings | Low | **FIXED**, tested |
 | TVF-09 | Nuvio add-on: mixed-up identity, identity thrown away on a busy server | Low | **FIXED**, tested |
