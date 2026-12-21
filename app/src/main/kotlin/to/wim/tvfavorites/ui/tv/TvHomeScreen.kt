@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.view.ViewConfiguration
+import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Card
 import androidx.tv.material3.MaterialTheme
@@ -75,6 +77,7 @@ import to.wim.tvfavorites.logic.Press
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.ServiceCatalog
 import to.wim.tvfavorites.model.Favorite
+import to.wim.tvfavorites.ui.theme.syncText
 
 /** A favorite being moved with the remote, within the row [rowKey] ("all" or a service id). */
 private data class Moving(val id: String, val rowKey: String)
@@ -88,6 +91,7 @@ fun TvHomeScreen(
     val app = context.app
     val library by app.library.library.collectAsStateWithLifecycle()
     val connection by app.library.connection.collectAsStateWithLifecycle()
+    val problem by app.library.problem.collectAsStateWithLifecycle()
     var actionsFor by remember { mutableStateOf<Pair<Favorite, String>?>(null) }
     var editing by remember { mutableStateOf<Favorite?>(null) }
     var deleting by remember { mutableStateOf<Favorite?>(null) }
@@ -99,6 +103,10 @@ fun TvHomeScreen(
     fun open(item: Favorite) {
         val result = Launcher(context).open(item.url, item.serviceId, library?.overrides?.get(item.serviceId))
         OpenFavoriteActivity.showResult(context, result, ServiceCatalog.nameOf(item.serviceId))
+    }
+
+    LaunchedEffect(Unit) {
+        app.library.changeFailed.collect { Toast.makeText(context, R.string.change_failed, Toast.LENGTH_LONG).show() }
     }
 
     val items = library?.favorites
@@ -127,10 +135,18 @@ fun TvHomeScreen(
             }
             TvPillButton(stringResource(R.string.settings_title), onSettings, icon = R.drawable.ic_settings)
         }
+        problem?.takeIf { items != null }?.let {
+            Text(
+                stringResource(syncText(it, onTv = true)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 48.dp, end = 48.dp, bottom = 12.dp),
+            )
+        }
         when {
             items == null ->
                 Text(
-                    stringResource(R.string.loading),
+                    stringResource(problem?.let { syncText(it, onTv = true) } ?: R.string.loading),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(48.dp),
                 )
@@ -141,6 +157,22 @@ fun TvHomeScreen(
                 LazyColumn(contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(rows, key = { it.first }) { (rowKey, row) ->
                         val (name, list) = row
+                        val rowState = rememberLazyListState()
+                        val movingIndex = moving?.takeIf { it.rowKey == rowKey }?.let { m -> list.indexOfFirst { it.id == m.id } } ?: -1
+                        // Keeps the remote on the moving card: a card past the edge of the screen
+                        // doesn't exist until the row has scrolled to it, and can't take the focus.
+                        LaunchedEffect(movingIndex) {
+                            if (movingIndex < 0) return@LaunchedEffect
+                            withFrameNanos { }
+                            val layout = rowState.layoutInfo
+                            val card = layout.visibleItemsInfo.firstOrNull { it.index == movingIndex }
+                            if (card == null || card.offset < 0 || card.offset + card.size > layout.viewportEndOffset) {
+                                val before = layout.visibleItemsInfo.firstOrNull()?.size ?: 0
+                                rowState.scrollToItem(movingIndex, -before)
+                                withFrameNanos { }
+                            }
+                            runCatching { requester("$rowKey/${list[movingIndex].id}").requestFocus() }
+                        }
                         Column {
                             Row(
                                 Modifier.padding(start = 48.dp, end = 48.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
@@ -156,6 +188,7 @@ fun TvHomeScreen(
                                 )
                             }
                             LazyRow(
+                                state = rowState,
                                 contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                             ) {
@@ -200,13 +233,6 @@ fun TvHomeScreen(
 
     // Back puts the card down. As a BackHandler too: newer Android no longer sends Back as a key.
     BackHandler(enabled = moving != null) { moving = null }
-
-    // Keeps the remote on the moving card while the row reorders around it.
-    LaunchedEffect(moving, items) {
-        val m = moving ?: return@LaunchedEffect
-        withFrameNanos { }
-        runCatching { requester("${m.rowKey}/${m.id}").requestFocus() }
-    }
 
     actionsFor?.let { (item, rowKey) ->
         TvActionsDialog(

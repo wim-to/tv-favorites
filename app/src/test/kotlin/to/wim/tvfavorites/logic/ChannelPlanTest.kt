@@ -92,7 +92,7 @@ class ChannelPlanTest {
     fun `the home screen rows are left alone while the list can't be read`() {
         assertEquals(items, ChannelPlan.listForHome(items, problem = null))
         // An empty list after an error is not "the user removed everything".
-        assertEquals(null, ChannelPlan.listForHome(emptyList<Favorite>(), problem = "offline"))
+        assertEquals(null, ChannelPlan.listForHome(emptyList<Favorite>(), problem = SyncProblem.Offline))
         assertEquals(null, ChannelPlan.listForHome<List<Favorite>>(null, problem = null))
     }
 }

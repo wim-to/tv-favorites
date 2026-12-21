@@ -27,7 +27,8 @@ A Cloudflare Worker (`src/worker.js`) answering the Stremio add-on protocol:
 
 It signs in to Firebase anonymously once (kept in KV) and joins the household with the key, as a
 phone does (`firebase/firestore.rules`). It only reads, and it checks the key in the address on
-every request (it stays a member, so membership alone proves nothing about the caller). `src/addon.js` builds the answers,
+every request (it stays a member, so membership alone proves nothing about the caller). One IP
+address can make 300 requests a minute (`LIMITER` in `wrangler.toml`). `src/addon.js` builds the answers,
 `src/firebase.js` reads Firestore over REST, `src/services.json` has the service names (checked
 against the app by `NuvioAddonTest`).
 

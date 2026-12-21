@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { route } from "../src/worker.js";
+import worker, { route } from "../src/worker.js";
 import { AccessDenied, HouseholdReader, sameText } from "../src/firebase.js";
 
 test("routes", () => {
@@ -109,4 +109,33 @@ test("a stored identity is reused after a restart", async () => {
 
 test("without an API key the reader refuses to start", () => {
   assert.throws(() => new HouseholdReader({ apiKey: "", projectId: "p", kv: {} }));
+});
+
+test("a busy or failing sign-in server doesn't cost the add-on its identity", async () => {
+  for (const [status, kept] of [[429, true], [503, true], [400, false], [401, false]]) {
+    const fb = fakeFirebase();
+    await fb.kv.put("identity", JSON.stringify({ uid: "worker", refreshToken: "r1" }));
+    const fetch = async (url, init) => (url.includes("securetoken") ? new Response("{}", { status }) : fb.fetch(url, init));
+    const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch });
+    await assert.rejects(reader.read({ householdId: "H", joinKey: "K" }));
+    assert.equal(fb.kvStore.has("identity"), kept, `status ${status}`);
+  }
+});
+
+test("a token is never used with another identity's id", async () => {
+  const fb = fakeFirebase();
+  const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch: fb.fetch });
+  await reader.read({ householdId: "H", joinKey: "K" });
+  // Another copy of the Worker stored its own identity at the same moment.
+  await fb.kv.put("identity", JSON.stringify({ uid: "someone-else", refreshToken: "r2" }));
+  fb.calls.length = 0;
+  await reader.read({ householdId: "H", joinKey: "K" });
+  assert.ok(!fb.calls.some((c) => c.includes("someone-else")));
+});
+
+test("too many requests from one address are refused before anything is read", async () => {
+  const env = { LIMITER: { limit: async ({ key }) => ({ success: key !== "1.2.3.4" }) } };
+  const address = `https://x/${"H".repeat(24)}~${"K".repeat(32)}/manifest.json`;
+  const response = await worker.fetch(new Request(address, { headers: { "cf-connecting-ip": "1.2.3.4" } }), env);
+  assert.equal(response.status, 429);
 });

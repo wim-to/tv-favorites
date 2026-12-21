@@ -13,6 +13,7 @@ import to.wim.tvfavorites.model.Favorite
 import to.wim.tvfavorites.model.Library
 import to.wim.tvfavorites.model.ServiceOverride
 import java.io.File
+import java.io.FileOutputStream
 
 /** Where the list lives: on this device only, or shared through the cloud with the paired devices. */
 interface LibraryStore {
@@ -20,6 +21,7 @@ interface LibraryStore {
 
     suspend fun add(items: List<Favorite>)
 
+    /** Stores the edited details. The position and a favorite deleted meanwhile stay as they are. */
     suspend fun update(item: Favorite)
 
     /** Stores new positions (from [to.wim.tvfavorites.logic.Ordering]). */
@@ -45,7 +47,11 @@ class LocalLibraryStore(private val file: File) : LibraryStore {
 
     private fun read(): Library =
         runCatching { if (file.exists()) json.decodeFromString(Library.serializer(), file.readText()) else Library() }
-            .getOrElse { Library() }
+            .getOrElse {
+                // The next change overwrites the file: the damaged one is kept, so it can still be recovered.
+                runCatching { file.copyTo(File(file.path + ".damaged"), overwrite = true) }
+                Library()
+            }
 
     private suspend fun change(block: (Library) -> Library) =
         mutex.withLock {
@@ -53,7 +59,11 @@ class LocalLibraryStore(private val file: File) : LibraryStore {
             withContext(Dispatchers.IO) {
                 file.parentFile?.mkdirs()
                 val tmp = File(file.path + ".tmp")
-                tmp.writeText(json.encodeToString(Library.serializer(), next))
+                FileOutputStream(tmp).use {
+                    it.write(json.encodeToString(Library.serializer(), next).encodeToByteArray())
+                    // On disk before it replaces the file: a power cut must not leave an empty one.
+                    it.fd.sync()
+                }
                 if (!tmp.renameTo(file)) {
                     file.delete()
                     tmp.renameTo(file)
@@ -62,10 +72,14 @@ class LocalLibraryStore(private val file: File) : LibraryStore {
             state.value = next
         }
 
-    override suspend fun add(items: List<Favorite>) = change { lib -> lib.copy(favorites = lib.favorites + items) }
+    override suspend fun add(items: List<Favorite>) =
+        change { lib ->
+            val ids = items.map { it.id }.toSet()
+            lib.copy(favorites = lib.favorites.filterNot { it.id in ids } + items)
+        }
 
     override suspend fun update(item: Favorite) =
-        change { lib -> lib.copy(favorites = lib.favorites.map { if (it.id == item.id) item else it }) }
+        change { lib -> lib.copy(favorites = lib.favorites.map { if (it.id == item.id) item.copy(position = it.position, addedAt = it.addedAt) else it }) }
 
     override suspend fun updatePositions(items: List<Favorite>) {
         val positions = items.associate { it.id to it.position }
@@ -82,5 +96,7 @@ class LocalLibraryStore(private val file: File) : LibraryStore {
     override suspend fun setGroupOrder(order: List<String>) = change { it.copy(groupOrder = order) }
 
     /** Empties the list (after its favorites were copied to a TV's list). */
-    suspend fun clear() = change { Library() }
+    suspend fun clear() = replace(Library())
+
+    suspend fun replace(library: Library) = change { library }
 }

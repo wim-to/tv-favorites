@@ -39,7 +39,7 @@ private val Context.deviceStore by preferencesDataStore(
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
-class SettingsStore(private val context: Context) {
+class SettingsStore(private val context: Context) : DeviceHousehold {
     private object Keys {
         val theme = stringPreferencesKey("theme")
         val dynamicColor = booleanPreferencesKey("dynamic_color")
@@ -60,6 +60,8 @@ class SettingsStore(private val context: Context) {
 
     val device: Flow<DeviceState> = context.deviceStore.data.map(::toDeviceState)
 
+    override val household: Flow<Household?> = device.map { it.household }
+
     suspend fun currentDevice(): DeviceState = device.first()
 
     suspend fun setTheme(value: ThemeMode) = context.backedUpStore.edit { it[Keys.theme] = value.name }
@@ -68,7 +70,7 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setGroupByService(value: Boolean) = context.backedUpStore.edit { it[Keys.groupByService] = value }
 
-    suspend fun setHousehold(value: Household?) =
+    override suspend fun setHousehold(value: Household?) {
         context.deviceStore.edit {
             if (value == null) {
                 it.remove(Keys.householdId)
@@ -78,6 +80,7 @@ class SettingsStore(private val context: Context) {
                 it[Keys.joinKey] = value.joinKey
             }
         }
+    }
 
     suspend fun setChannels(value: Map<String, Long>) = context.deviceStore.edit { it[Keys.channels] = encodeChannels(value) }
 

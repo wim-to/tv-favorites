@@ -1,24 +1,30 @@
 package to.wim.tvfavorites.data
 
-import android.util.Log
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import to.wim.tvfavorites.logic.Draft
 import to.wim.tvfavorites.logic.FavoriteLimits
@@ -26,6 +32,8 @@ import to.wim.tvfavorites.logic.Household
 import to.wim.tvfavorites.logic.Joining
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.Pairing
+import to.wim.tvfavorites.logic.SyncException
+import to.wim.tvfavorites.logic.SyncProblem
 import to.wim.tvfavorites.model.Favorite
 import to.wim.tvfavorites.model.Library
 import to.wim.tvfavorites.model.ServiceOverride
@@ -41,8 +49,17 @@ sealed interface Connection {
     data class Shared(val household: Household) : Connection
 }
 
-/** The paired list stopped working (the TV left, or the data was removed). */
-class SyncProblem(message: String) : Exception(message)
+/** How long to wait, in milliseconds. Shorter in the tests. */
+data class SyncTiming(
+    /** For the server to confirm a step of pairing. Without a connection it never does. */
+    val network: Long = 20_000,
+    /** For a list to load before the screens say it can't be reached. */
+    val load: Long = 10_000,
+    val firstRetry: Long = 2_000,
+    val lastRetry: Long = 300_000,
+) {
+    fun retryDelay(failures: Int): Long = (firstRetry shl failures.coerceAtMost(16)).coerceAtMost(lastRetry)
+}
 
 /**
  * The favorites the screens show, and every change to them. Uses the shared cloud list once
@@ -51,22 +68,41 @@ class SyncProblem(message: String) : Exception(message)
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryRepository(
     private val scope: CoroutineScope,
-    private val settings: SettingsStore,
+    private val device: DeviceHousehold,
     private val local: LocalLibraryStore,
-    private val firestore: () -> FirebaseFirestore?,
-    private val auth: () -> FirebaseAuth?,
+    private val shared: () -> SharedLists?,
+    private val timing: SyncTiming = SyncTiming(),
+    private val log: (String, Throwable) -> Unit = { _, _ -> },
 ) {
-    private val _problem = MutableStateFlow<String?>(null)
+    private class ActiveStore(val household: Household?, val store: LibraryStore)
 
-    /** A sync error worth showing, or null. */
-    val problem: StateFlow<String?> = _problem.asStateFlow()
+    /** The list of [household] (null: this device's own); [library] is null while it loads. */
+    private data class Loaded(val household: Household?, val library: Library?)
+
+    private val _problem = MutableStateFlow<SyncProblem?>(null)
+
+    /** Why the list can't be read now, or null. The list read before stays in [library]. */
+    val problem: StateFlow<SyncProblem?> = _problem.asStateFlow()
+
+    private val _changeFailed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** A change that was refused: the list shows the old value again. */
+    val changeFailed: SharedFlow<Unit> = _changeFailed.asSharedFlow()
+
+    private val retryNow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Pairing, switching TVs and disconnecting never run at the same time. */
+    private val switching = Mutex()
+
+    /** A household whose creation stopped halfway: the next try goes on with it. */
+    private var unfinished: Household? = null
 
     val connection: StateFlow<Connection> =
-        settings.device
-            .map { d ->
+        device.household
+            .map { household ->
                 when {
-                    firestore() == null -> Connection.Unavailable
-                    d.household != null -> Connection.Shared(d.household)
+                    shared() == null -> Connection.Unavailable
+                    household != null -> Connection.Shared(household)
                     else -> Connection.Local
                 }
             }.distinctUntilChanged()
@@ -77,76 +113,92 @@ class LibraryRepository(
      * a list: [connection] starts as "local" before that, and the local list of a paired device
      * is empty, which must never be shown or acted on as if it were the real list.
      */
-    private val store: StateFlow<LibraryStore?> =
-        settings.device
-            .map { d -> if (firestore() != null && d.household != null) Connection.Shared(d.household) else Connection.Local }
+    private val active: StateFlow<ActiveStore?> =
+        device.household
             .distinctUntilChanged()
-            .map { c -> storeFor(c) }
+            .map { household ->
+                val lists = shared()
+                if (household != null && lists != null) ActiveStore(household, lists.store(household)) else ActiveStore(null, local)
+            }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    private val loaded: StateFlow<Loaded?> =
+        active
+            .filterNotNull()
+            .flatMapLatest(::read)
             .stateIn(scope, SharingStarted.Eagerly, null)
 
     /**
      * Null until the list has loaded, and again while another list is loading: after pairing,
      * switching TVs or disconnecting, nothing of the list before is shown or acted on.
      */
-    val library: StateFlow<Library?> =
-        store
-            .filterNotNull()
-            .flatMapLatest { s ->
-                // The last list that was really read from this store, shown again when reading fails later.
-                var lastRead: Library? = null
-                s.library
-                    .map<Library, Library?> { it }
-                    .onEach {
-                        _problem.value = null
-                        lastRead = it
-                    }.onStart {
-                        _problem.value = null
-                        emit(null)
-                    }.catch { e ->
-                        Log.w(TAG, "List could not be read", e)
-                        _problem.value = e.message ?: e.javaClass.simpleName
-                        emit(lastRead ?: Library())
-                    }
-            }.stateIn(scope, SharingStarted.Eagerly, null)
+    val library: StateFlow<Library?> = loaded.map { it?.library }.stateIn(scope, SharingStarted.Eagerly, null)
 
-    private fun storeFor(c: Connection): LibraryStore {
-        val db = firestore()
-        return if (c is Connection.Shared && db != null) CloudLibraryStore(db, c.household) else local
-    }
+    /** Follows a list, and starts again after an error for as long as the list is in use. */
+    private fun read(from: ActiveStore): Flow<Loaded> =
+        channelFlow {
+            _problem.value = null
+            send(Loaded(from.household, null))
+            val slow =
+                launch {
+                    delay(timing.load)
+                    if (_problem.value == null) _problem.value = SyncProblem.Offline
+                }
+            var failures = 0
+            from.store.library
+                .onEach {
+                    slow.cancel()
+                    failures = 0
+                    _problem.value = null
+                }.retryWhen { e, _ ->
+                    slow.cancel()
+                    log("List could not be read", e)
+                    val problem = problemOf(e)
+                    _problem.value = problem
+                    // The device's sign-in or its member record got lost: the stored key lets it in again.
+                    if (problem == SyncProblem.NoAccess) from.household?.let { h -> attempt("Joining again") { online { shared()?.join(h) } } }
+                    withTimeoutOrNull(timing.retryDelay(failures++)) { retryNow.first() }
+                    true
+                }.collect { send(Loaded(from.household, it)) }
+        }
+
+    private fun problemOf(e: Throwable): SyncProblem = (e as? SyncException)?.problem ?: shared()?.problemOf(e) ?: SyncProblem.Failed
 
     private fun current(): List<Favorite> = library.value?.favorites.orEmpty()
 
     private fun launchChange(block: suspend LibraryStore.() -> Unit) {
         scope.launch {
-            runCatching { store.filterNotNull().first().block() }.onFailure { e ->
-                Log.w(TAG, "Change failed", e)
-                _problem.value = e.message ?: e.javaClass.simpleName
-            }
+            if (!attempt("Change") { active.filterNotNull().first().store.block() }) _changeFailed.tryEmit(Unit)
         }
     }
 
-    fun add(draft: Draft): Favorite {
-        val item =
-            Favorite(
-                id = Pairing.randomId(length = 20),
-                title = draft.title.trim(),
-                url = draft.url.trim(),
-                serviceId = draft.serviceId,
-                description = draft.description.trim(),
-                imageUrl = draft.imageUrl.trim(),
-                position = Ordering.positionForNew(current()),
-                addedAt = System.currentTimeMillis(),
-            )
-        launchChange { add(listOf(item)) }
-        return item
-    }
+    /**
+     * Adds a favorite. False when its link is in the list already: the one there stays as it is.
+     * Runs in the app's scope, so leaving the screen right after Save doesn't lose the favorite.
+     */
+    suspend fun add(draft: Draft): Boolean =
+        scope
+            .async {
+                // A link shared to an app that just started is saved before the list was read.
+                val existing = withTimeoutOrNull(timing.load) { library.filterNotNull().first() }?.favorites.orEmpty()
+                val item =
+                    Favorite(
+                        id = Pairing.randomId(length = 20),
+                        title = draft.title.trim(),
+                        url = draft.url.trim(),
+                        serviceId = draft.serviceId,
+                        description = draft.description.trim(),
+                        imageUrl = draft.imageUrl.trim(),
+                        position = Ordering.positionForNew(existing),
+                        addedAt = System.currentTimeMillis(),
+                    )
+                val new = Ordering.withoutDuplicates(existing, listOf(item)).isNotEmpty()
+                if (new) launchChange { add(listOf(item)) }
+                new
+            }.await()
 
     fun update(item: Favorite) = launchChange { update(item) }
 
     fun delete(id: String) = launchChange { delete(id) }
-
-    /** Restores a deleted favorite (Undo). */
-    fun restore(item: Favorite) = launchChange { add(listOf(item)) }
 
     fun move(from: Int, to: Int) {
         val changed = Ordering.move(current(), from, to)
@@ -170,73 +222,111 @@ class LibraryRepository(
 
     /**
      * On the TV: makes sure there is a household to show in the QR code, creating one (and
-     * moving the local list into it) the first time. Null without network or Firebase.
+     * moving the local list into it) the first time. Null in a build without Firebase.
      */
-    suspend fun ensureHousehold(): Household? {
-        settings.currentDevice().household?.let { return it }
-        val db = firestore() ?: return null
-        val auth = auth() ?: return null
-        val household = Pairing.newHousehold()
-        CloudLibraryStore.create(db, auth, household)
-        copyLocalInto(CloudLibraryStore(db, household))
-        // Switch first, empty the local list after: an emptied list is never shown as the list.
-        settings.setHousehold(household)
-        local.clear()
-        return household
-    }
+    suspend fun ensureHousehold(): Household? =
+        exclusive {
+            device.household.first()?.let { return@exclusive it }
+            val lists = shared() ?: return@exclusive null
+            val household = unfinished ?: Pairing.newHousehold().also { unfinished = it }
+            online { lists.create(household) }
+            moveLocalInto(household, lists, theirs = Library())
+            unfinished = null
+            household
+        }
 
     /**
      * On the phone: joins the TV's household from its QR code. Favorites that were on this phone
      * only are added to the TV's list, without duplicates. A phone that was sharing another TV's
      * list brings nothing along: that list belongs to the other TV's household and stays there.
-     * A join that stopped halfway before (this phone is a member already) is finished here.
+     * Scanning the code of the same TV again repairs a lost connection. Throws [SyncException];
+     * the phone's own list is then as it was.
      */
-    suspend fun join(household: Household) {
-        val db = firestore() ?: throw SyncProblem("Sync is not available in this build")
-        val auth = auth() ?: throw SyncProblem("Sync is not available in this build")
-        val previous = settings.currentDevice().household
-        if (previous == household) return
-        CloudLibraryStore.join(db, auth, household)
-        val target = CloudLibraryStore(db, household)
-        if (previous == null) {
-            val theirs = withTimeoutOrNull(15_000) { target.library.first() } ?: Library()
-            val carry = Joining.carryOver(ownList = local.library.value, theirs = theirs)
+    suspend fun join(household: Household) =
+        exclusive {
+            val lists = shared() ?: throw SyncException(SyncProblem.Failed)
+            val previous = device.household.first()
+            online { lists.join(household) }
+            when (previous) {
+                household -> retryNow.tryEmit(Unit)
+                // Without the TV's list, its settings and duplicates can't be told from the phone's.
+                null -> moveLocalInto(household, lists, theirs = online { lists.read(household) })
+                else -> {
+                    device.setHousehold(household)
+                    leaveLater(lists, previous)
+                }
+            }
+            Unit
+        }
+
+    /**
+     * Stops sharing: the current list is kept on this device only. Throws [SyncException], and
+     * stays connected, when the list isn't known: its copy here would be empty.
+     */
+    suspend fun leave() =
+        exclusive {
+            val household = device.household.first() ?: return@exclusive
+            val mine =
+                withTimeoutOrNull(timing.load) { loaded.first { it?.household == household && it.library != null } }?.library
+                    // Without access there is no list to keep, and staying connected would not bring it back.
+                    ?: if (_problem.value == SyncProblem.NoAccess) Library() else throw SyncException(SyncProblem.Offline)
+            local.replace(mine)
+            device.setHousehold(null)
+            shared()?.let { leaveLater(it, household) }
+            Unit
+        }
+
+    /** Not waited for: without a connection the server hears it later. */
+    private fun leaveLater(lists: SharedLists, household: Household) {
+        scope.launch { attempt("Leaving") { lists.leave(household) } }
+    }
+
+    private suspend fun moveLocalInto(household: Household, lists: SharedLists, theirs: Library) {
+        val target = lists.store(household)
+        val own = local.library.value
+        val carry = Joining.carryOver(ownList = own, theirs = theirs)
+        online {
             target.add(carry.favorites)
             carry.overrides.forEach { (k, v) -> target.setOverride(k, v) }
             carry.groupOrder?.let { target.setGroupOrder(it) }
-            settings.setHousehold(household)
-            local.clear()
-        } else {
-            settings.setHousehold(household)
-            runCatching { CloudLibraryStore.leave(db, auth, previous) }
         }
-    }
-
-    /** Stops sharing: the current list is kept on this device only. */
-    suspend fun leave() {
-        val household = settings.currentDevice().household ?: return
-        // The shared list as it is now; never a list that is still loading.
-        val mine = withTimeoutOrNull(5_000) { library.filterNotNull().first() } ?: Library()
+        // Switch first, empty the local list after: an emptied list is never shown as the list.
+        device.setHousehold(household)
+        val copied = own.favorites.map { it.id }.toSet()
+        val addedMeanwhile = local.library.value.favorites.filterNot { it.id in copied }
+        if (addedMeanwhile.isNotEmpty()) attempt("Copying") { online { target.add(FavoriteLimits.fitting(addedMeanwhile)) } }
         local.clear()
-        local.add(mine.favorites)
-        mine.overrides.forEach { (k, v) -> local.setOverride(k, v) }
-        local.setGroupOrder(mine.groupOrder)
-        val db = firestore()
-        val auth = auth()
-        if (db != null && auth != null) runCatching { CloudLibraryStore.leave(db, auth, household) }
-        settings.setHousehold(null)
     }
 
-    private suspend fun copyLocalInto(target: CloudLibraryStore) {
-        val mine = local.library.value
-        if (mine.favorites.isEmpty() && mine.overrides.isEmpty() && mine.groupOrder.isEmpty()) return
-        // One favorite the shared list refuses would stop the whole copy: it is left out.
-        target.add(FavoriteLimits.fitting(mine.favorites))
-        mine.overrides.forEach { (k, v) -> target.setOverride(k, v) }
-        if (mine.groupOrder.isNotEmpty()) target.setGroupOrder(mine.groupOrder)
-    }
+    /** Runs in the app's scope, so leaving the screen doesn't stop it halfway. */
+    private suspend fun <T> exclusive(block: suspend () -> T): T =
+        scope
+            .async {
+                switching.withLock {
+                    try {
+                        block()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log("Pairing failed", e)
+                        throw e as? SyncException ?: SyncException(problemOf(e), e)
+                    }
+                }
+            }.await()
 
-    companion object {
-        private const val TAG = "LibraryRepository"
-    }
+    private class Answer<T>(val value: T)
+
+    private suspend fun <T> online(block: suspend () -> T): T =
+        (withTimeoutOrNull(timing.network) { Answer(block()) } ?: throw SyncException(SyncProblem.Offline)).value
+
+    private suspend fun attempt(what: String, block: suspend () -> Unit): Boolean =
+        try {
+            block()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("$what failed", e)
+            false
+        }
 }

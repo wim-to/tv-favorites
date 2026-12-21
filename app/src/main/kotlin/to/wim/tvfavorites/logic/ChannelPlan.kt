@@ -45,7 +45,7 @@ object ChannelPlan {
      * the list can't be read. What is shown then may be empty or old, and syncing it would remove
      * rows the user approved; each needs approving again.
      */
-    fun <T> listForHome(list: T?, problem: String?): T? = list.takeIf { problem == null }
+    fun <T> listForHome(list: T?, problem: SyncProblem?): T? = list.takeIf { problem == null }
 
     const val ALL = "all"
 

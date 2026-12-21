@@ -2,6 +2,21 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-21: Sync never guesses: an unknown list is not an empty list
+
+From the second full audit (`docs/audit/`). Before, a list that couldn't be read could look empty;
+disconnecting then left the phone with nothing, and joining could overwrite the TV's settings. Now:
+- A list that isn't known is shown as "not available" with the reason, and the app keeps trying.
+- Joining and disconnecting stop with a message, and change nothing, when the list isn't known.
+- A device that lost its access joins again by itself with the key it has.
+- Saving a link that is already in the list says so and adds nothing.
+- The repository talks to the cloud through an interface (`SharedLists`), so all of this is tested
+  without Firebase.
+- The Nuvio add-on allows 300 requests a minute per IP address.
+
+Rejected: letting someone disconnect while the list is unknown (the copy on the phone would be
+empty), and making every save wait for the server (the app must keep working offline).
+
 ## 2026-12-21: A release checks CI once, and CI on main tests only the newest commit
 
 Three changes merged one after another made a release give up: CI ran on `main` for each of them,

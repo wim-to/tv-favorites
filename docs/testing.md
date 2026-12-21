@@ -34,7 +34,9 @@ python3 -m unittest discover -s scripts/tests
   app and the order of links tried (`DeepLinksTest`), reordering, grouping and the group order (`OrderingTest`),
   pairing codes (`PairingTest`), joining again after a join that stopped halfway (`MembershipTest`), what a phone brings along (`JoiningTest`), the longest title and link (`FavoriteLimitsTest`), cookie and privacy walls (`ConsentGateTest`), home screen rows, finding them again, the background refresh schedule (`RefreshScheduleTest`) and updating tiles in place (`ChannelPlanTest`), short and long presses of OK (`LongPressTest`), where Back and Done lead on the TV (`TvNavigationTest`), the Nuvio add-on address and its copy of the service names (`NuvioAddonTest`), the local list file and
   stored channel ids (`LocalLibraryStoreTest`), backup rules (`BackupRulesTest`).
-- Not covered by unit tests (needs a device): Firestore sync, the QR scanner, starting other apps,
+- Pairing, switching TVs, disconnecting, reading errors and saving are tested with a fake cloud
+  (`LibraryRepositoryTest`): nothing gets lost, mixed between lists or shown as empty.
+- Not covered by unit tests (needs a device): Firestore itself (`FirebaseSharedLists`, `CloudLibraryStore`), the QR scanner, starting other apps,
   the TV home screen. The emulator tests below cover part of the TV screens; check the rest by hand (below).
 - Test names describe behaviour in words: `` fun `tap stops at the maximum`() ``.
 - No instrumented/UI tests (AndroidX Test, Compose UI tests). What needs a device goes in the

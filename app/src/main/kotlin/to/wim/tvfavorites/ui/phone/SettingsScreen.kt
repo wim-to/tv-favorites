@@ -53,6 +53,7 @@ import to.wim.tvfavorites.ui.theme.SettingsFooter
 import to.wim.tvfavorites.ui.theme.SettingsScaffold
 import to.wim.tvfavorites.ui.theme.SettingsSection
 import to.wim.tvfavorites.ui.theme.SwitchSetting
+import to.wim.tvfavorites.ui.theme.pairText
 import to.wim.tvfavorites.ui.theme.rememberAppVersion
 
 @Composable
@@ -72,6 +73,7 @@ fun SettingsScreen(
     val library by app.library.library.collectAsStateWithLifecycle()
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
     val groupCount = library?.favorites.orEmpty().map { it.serviceId }.distinct().size
     val customServices = ServiceSummary.customCount(library?.overrides.orEmpty())
     val version = rememberAppVersion()
@@ -86,10 +88,10 @@ fun SettingsScreen(
                 return@launch
             }
             busy = true
-            val result = runCatching { app.library.join(household) }
+            val error = runCatching { app.library.join(household) }.exceptionOrNull()
             busy = false
             snackbar.showSnackbar(
-                if (result.isSuccess) resources.getString(R.string.pair_done) else resources.getString(R.string.pair_failed, result.exceptionOrNull()?.message.orEmpty()),
+                resources.getString(if (error == null) R.string.pair_done else pairText(error)),
             )
         }
     }
@@ -117,7 +119,7 @@ fun SettingsScreen(
                     HeroCard(
                         illustration = painterResource(R.drawable.ill_connect),
                         title = stringResource(R.string.paired_title),
-                        summary = stringResource(R.string.paired_summary),
+                        summary = stringResource(if (leaving) R.string.unpair_busy else if (busy) R.string.pair_busy else R.string.paired_summary),
                         enabled = !busy,
                         onClick = ::scan,
                     )
@@ -163,6 +165,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.unpair_title),
                             summary = null,
                             onClick = { confirmLeave = true },
+                            enabled = !busy,
                         )
                     }
                 }
@@ -218,9 +221,16 @@ fun SettingsScreen(
             title = { Text(stringResource(R.string.unpair_title)) },
             text = { Text(stringResource(R.string.unpair_body)) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmLeave = false
-                    scope.launch { app.library.leave() }
+                    busy = true
+                    leaving = true
+                    scope.launch {
+                        val error = runCatching { app.library.leave() }.exceptionOrNull()
+                        busy = false
+                        leaving = false
+                        if (error != null) snackbar.showSnackbar(resources.getString(R.string.unpair_failed))
+                    }
                 }) { Text(stringResource(R.string.unpair_action)) }
             },
             dismissButton = { TextButton(onClick = { confirmLeave = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) } },

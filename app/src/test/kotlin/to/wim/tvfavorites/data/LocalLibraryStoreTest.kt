@@ -57,4 +57,33 @@ class LocalLibraryStoreTest {
         assertEquals(map, SettingsStore.decodeChannels(SettingsStore.encodeChannels(map)))
         assertEquals(emptyMap<String, Long>(), SettingsStore.decodeChannels("garbage;=;x=y"))
     }
+
+    @Test
+    fun `a damaged file is kept when the list changes`() =
+        runBlocking {
+            file.writeText("{not json")
+            LocalLibraryStore(file).add(listOf(fav("a", 0)))
+            assertEquals("{not json", File(file.path + ".damaged").readText())
+            assertEquals(listOf("a"), LocalLibraryStore(file).library.value.favorites.map { it.id })
+        }
+
+    @Test
+    fun `editing keeps a position that changed meanwhile and never brings back a deleted favorite`() =
+        runBlocking {
+            val store = LocalLibraryStore(file)
+            store.add(listOf(fav("a", 0)))
+            store.updatePositions(listOf(fav("a", 7)))
+            store.update(fav("a", 0).copy(title = "Edited"))
+            store.update(fav("gone", 0))
+            assertEquals(listOf(fav("a", 7).copy(title = "Edited")), store.library.value.favorites)
+        }
+
+    @Test
+    fun `adding a favorite twice keeps one`() =
+        runBlocking {
+            val store = LocalLibraryStore(file)
+            store.add(listOf(fav("a", 0)))
+            store.add(listOf(fav("a", 0)))
+            assertEquals(1, store.library.value.favorites.size)
+        }
 }

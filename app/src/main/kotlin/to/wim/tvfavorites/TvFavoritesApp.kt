@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import to.wim.tvfavorites.data.DetailsFetcher
+import to.wim.tvfavorites.data.FirebaseSharedLists
 import to.wim.tvfavorites.data.LibraryRepository
 import to.wim.tvfavorites.data.LocalLibraryStore
 import to.wim.tvfavorites.data.SettingsStore
@@ -58,13 +59,15 @@ class TvFavoritesApp : Application(), SingletonImageLoader.Factory {
         }.onFailure { Log.w("TvFavoritesApp", "Firebase could not start", it) }.getOrNull()
     }
 
+    private val sharedLists by lazy { firebase?.let { FirebaseSharedLists(FirebaseFirestore.getInstance(it), FirebaseAuth.getInstance(it)) } }
+
     val library by lazy {
         LibraryRepository(
             scope = scope,
-            settings = settings,
+            device = settings,
             local = LocalLibraryStore(File(filesDir, "favorites.json")),
-            firestore = { firebase?.let { FirebaseFirestore.getInstance(it) } },
-            auth = { firebase?.let { FirebaseAuth.getInstance(it) } },
+            shared = { sharedLists },
+            log = { message, error -> Log.w("LibraryRepository", message, error) },
         )
     }
 

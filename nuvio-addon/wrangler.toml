@@ -20,3 +20,12 @@ binding = "IDENTITY"
 id = "b27f64f25ffc43eb95e53ad07d5d7588"
 
 # FIREBASE_API_KEY is a secret, set by the deploy workflow from the repository secret.
+
+# Per visitor (IP address) and Cloudflare location. Nuvio asks for a handful of lists at a time.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "7201"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60

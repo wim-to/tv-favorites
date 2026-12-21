@@ -1,20 +1,24 @@
 package to.wim.tvfavorites.data
 
 import com.google.android.gms.tasks.Task
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.suspendCancellableCoroutine
 import to.wim.tvfavorites.logic.Household
 import to.wim.tvfavorites.logic.Membership
+import to.wim.tvfavorites.logic.SyncProblem
 import to.wim.tvfavorites.model.Favorite
 import to.wim.tvfavorites.model.Library
 import to.wim.tvfavorites.model.ServiceOverride
@@ -37,6 +41,14 @@ class CloudLibraryStore(
 
     override val library: Flow<Library> =
         combine(favoritesFlow(), overridesFlow(), groupOrderFlow()) { items, overrides, order -> Library(items, overrides, order) }
+            .distinctUntilChanged()
+
+    suspend fun readFromServer(): Library =
+        Library(
+            favorites = favorites.get(Source.SERVER).await().documents.mapNotNull(::toFavorite),
+            overrides = toOverrides(services.get(Source.SERVER).await()),
+            groupOrder = toOrder(groups.get(Source.SERVER).await()),
+        )
 
     private fun groupOrderFlow(): Flow<List<String>> =
         callbackFlow {
@@ -46,7 +58,7 @@ class CloudLibraryStore(
                         close(error)
                         return@addSnapshotListener
                     }
-                    trySend((snapshot?.get("order") as? List<*>)?.filterIsInstance<String>().orEmpty())
+                    trySend(toOrder(snapshot))
                 }
             awaitClose { registration.remove() }
         }
@@ -57,12 +69,17 @@ class CloudLibraryStore(
 
     private fun favoritesFlow(): Flow<List<Favorite>> =
         callbackFlow {
+            var known = false
+            // With metadata changes: the server confirming an empty list changes only the metadata.
             val registration =
-                favorites.addSnapshotListener { snapshot, error ->
+                favorites.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                     if (error != null) {
                         close(error)
                         return@addSnapshotListener
                     }
+                    // Without a connection, a list this device never read looks like an empty list.
+                    if (!known && snapshot != null && snapshot.isEmpty && snapshot.metadata.isFromCache) return@addSnapshotListener
+                    known = true
                     trySend(snapshot?.documents.orEmpty().mapNotNull(::toFavorite))
                 }
             awaitClose { registration.remove() }
@@ -91,14 +108,22 @@ class CloudLibraryStore(
     }
 
     override suspend fun update(item: Favorite) {
-        favorites.document(item.id).set(fromFavorite(item)).await()
+        // Only what was edited: the position may have changed on another device since.
+        val edited = fromFavorite(item) - setOf("position", "addedAt") + ("posterUrl" to FieldValue.delete())
+        ignoringDeleted { favorites.document(item.id).update(edited).await() }
     }
 
     override suspend fun updatePositions(items: List<Favorite>) {
         items.chunked(400).forEach { chunk ->
             val batch = db.batch()
             chunk.forEach { batch.update(favorites.document(it.id), "position", it.position) }
-            batch.commit().await()
+            try {
+                batch.commit().await()
+            } catch (e: FirebaseFirestoreException) {
+                if (e.code != FirebaseFirestoreException.Code.NOT_FOUND) throw e
+                // One favorite was deleted on another device, which refuses the whole batch: the others one by one.
+                chunk.forEach { ignoringDeleted { favorites.document(it.id).update("position", it.position).await() } }
+            }
         }
     }
 
@@ -111,37 +136,17 @@ class CloudLibraryStore(
         services.set(mapOf(serviceId to entry), SetOptions.merge()).await()
     }
 
+    /** A change to a favorite that was deleted on another device: it stays deleted. */
+    private suspend fun ignoringDeleted(change: suspend () -> Unit) =
+        try {
+            change()
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code != FirebaseFirestoreException.Code.NOT_FOUND) throw e
+            Unit
+        }
+
     companion object {
-        /** Creates a new household (on the TV) with this device as its first member. */
-        suspend fun create(db: FirebaseFirestore, auth: FirebaseAuth, household: Household) {
-            val uid = signIn(auth)
-            val root = db.collection("households").document(household.id)
-            root.set(mapOf("joinKey" to household.joinKey, "createdAt" to FieldValue.serverTimestamp())).await()
-            root.collection("members").document(uid).set(mapOf("key" to household.joinKey)).await()
-        }
-
-        /** Joins an existing household with the key from its QR code. */
-        suspend fun join(db: FirebaseFirestore, auth: FirebaseAuth, household: Household) {
-            val uid = signIn(auth)
-            val member = db.collection("households").document(household.id).collection("members").document(uid)
-            // The rules let a member record be written once. After a join that stopped halfway
-            // this device is a member already, and writing the record again is refused.
-            Membership.join(
-                write = { member.set(mapOf("key" to household.joinKey)).await() },
-                refused = { (it as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED },
-                // Asked from the server: the copy on the device may still hold the refused write.
-                isMember = { member.get(Source.SERVER).await().exists() },
-            )
-        }
-
-        /** Leaves a household: this device can no longer read or change its list. */
-        suspend fun leave(db: FirebaseFirestore, auth: FirebaseAuth, household: Household) {
-            val uid = auth.currentUser?.uid ?: return
-            db.collection("households").document(household.id).collection("members").document(uid).delete().await()
-        }
-
-        private suspend fun signIn(auth: FirebaseAuth): String =
-            auth.currentUser?.uid ?: auth.signInAnonymously().await().user?.uid ?: error("Anonymous sign-in returned no user")
+        private fun toOrder(doc: DocumentSnapshot?): List<String> = (doc?.get("order") as? List<*>)?.filterIsInstance<String>().orEmpty()
 
         fun toFavorite(doc: DocumentSnapshot): Favorite? {
             val title = doc.getString("title") ?: return null
@@ -178,6 +183,60 @@ class CloudLibraryStore(
             }.toMap()
         }
     }
+}
+
+/** Households in Firestore; each device signs in anonymously. */
+class FirebaseSharedLists(
+    private val db: FirebaseFirestore,
+    private val auth: FirebaseAuth,
+) : SharedLists {
+    override fun store(household: Household) = CloudLibraryStore(db, household)
+
+    override suspend fun create(household: Household) {
+        signIn()
+        try {
+            root(household).set(mapOf("joinKey" to household.joinKey, "createdAt" to FieldValue.serverTimestamp())).await()
+        } catch (e: FirebaseFirestoreException) {
+            // Refused because it exists: created by a try that stopped halfway. Joining checks the key.
+            if (!refused(e)) throw e
+        }
+        join(household)
+    }
+
+    override suspend fun join(household: Household) {
+        val member = root(household).collection("members").document(signIn())
+        // The rules let a member record be written once. After a join that stopped halfway
+        // this device is a member already, and writing the record again is refused.
+        Membership.join(
+            write = { member.set(mapOf("key" to household.joinKey)).await() },
+            refused = ::refused,
+            // Asked from the server: the copy on the device may still hold the refused write.
+            isMember = { member.get(Source.SERVER).await().exists() },
+        )
+    }
+
+    override suspend fun leave(household: Household) {
+        val uid = auth.currentUser?.uid ?: return
+        root(household).collection("members").document(uid).delete().await()
+    }
+
+    override suspend fun read(household: Household): Library = CloudLibraryStore(db, household).readFromServer()
+
+    override fun problemOf(error: Throwable): SyncProblem =
+        when {
+            error is FirebaseNetworkException -> SyncProblem.Offline
+            error !is FirebaseFirestoreException -> SyncProblem.Failed
+            error.code == FirebaseFirestoreException.Code.UNAVAILABLE || error.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> SyncProblem.Offline
+            refused(error) || error.code == FirebaseFirestoreException.Code.UNAUTHENTICATED -> SyncProblem.NoAccess
+            else -> SyncProblem.Failed
+        }
+
+    private fun root(household: Household) = db.collection("households").document(household.id)
+
+    private fun refused(e: Throwable) = (e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+
+    private suspend fun signIn(): String =
+        auth.currentUser?.uid ?: auth.signInAnonymously().await().user?.uid ?: error("Anonymous sign-in returned no user")
 }
 
 /** Waits for a Play services [Task] without blocking a thread. */
