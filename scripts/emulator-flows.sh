@@ -263,16 +263,21 @@ fi
 check_text options "Delete" 5
 check_open edit "Edit"
 check_text edit-dialog "Description" 5
-back
+# The first Back closes the keyboard, the next one the dialog.
+for _ in 1 2 3; do
+  back
+  dump
+  $UI find "$OUT/ui.xml" "Edit favorite" > /dev/null || break
+done
 focus_on "Card 1" KEYCODE_DPAD_LEFT 8
 adb shell input keyevent --longpress KEYCODE_DPAD_CENTER
 sleep 1.5
 check_open pick-up "Move"
 key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
 sleep 1
-dump
 shot "$FLOW-far"
-if $UI focused "$OUT/ui.xml" "Card 1"; then
+# The title field of the edit dialog also says Card 1.
+if $UI focused "$OUT/ui.xml" "Card 1" && ! $UI find "$OUT/ui.xml" "Edit favorite" > /dev/null; then
   result OK far "the remote is still on Card 1 after six steps to the right" "$FLOW-far.png"
 else
   result FAIL far "the remote lost Card 1 while moving it" "$FLOW-far.png"
@@ -280,6 +285,7 @@ fi
 # One more step and OK: still the same card, now last, and put down.
 key KEYCODE_DPAD_RIGHT KEYCODE_DPAD_CENTER
 check_text put-down "Hold OK for options" 5
+check_file stored favorites.json '"id":"card1"[^}]*"position":7' "Card 1 is the last of the eight favorites"
 
 # ------------------------------------------------------------------ a list with favorites: rows and cards
 FLOW=rows
