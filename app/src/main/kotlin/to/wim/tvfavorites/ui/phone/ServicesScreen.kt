@@ -121,7 +121,10 @@ fun OverrideDialog(
         },
         confirmButton = { TextButton(onClick = { onSave(ServiceOverride(pkg, template)) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_save)) } },
         dismissButton = {
-            TextButton(onClick = { onSave(ServiceOverride()) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_reset)) }
+            if (!initial.isEmpty) {
+                TextButton(onClick = { onSave(ServiceOverride()) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_reset)) }
+            }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

@@ -76,6 +76,7 @@ import to.wim.tvfavorites.ui.theme.SkeletonBlock
 import to.wim.tvfavorites.ui.theme.TileGroup
 import to.wim.tvfavorites.ui.theme.groupTile
 import to.wim.tvfavorites.ui.theme.readableWidth
+import to.wim.tvfavorites.ui.theme.syncText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +96,8 @@ fun HomeScreen(
     var pasting by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(problem) {
-        problem?.let { snackbar.showSnackbar(resources.getString(R.string.sync_problem, it)) }
+        // Without a list the screen itself says it.
+        problem?.takeIf { library != null }?.let { snackbar.showSnackbar(resources.getString(syncText(it, onTv = false))) }
     }
 
     Scaffold(
@@ -121,7 +123,14 @@ fun HomeScreen(
         val items = library?.favorites
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             when {
-                items == null -> LoadingRows()
+                items == null ->
+                    problem?.let {
+                        EmptyState(
+                            icon = painterResource(R.drawable.ic_favorite),
+                            title = stringResource(R.string.list_unavailable),
+                            body = stringResource(syncText(it, onTv = false)),
+                        )
+                    } ?: LoadingRows()
                 items.isEmpty() ->
                     EmptyState(
                         icon = painterResource(R.drawable.ic_favorite),

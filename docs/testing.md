@@ -34,7 +34,9 @@ python3 -m unittest discover -s scripts/tests
   app and the order of links tried (`DeepLinksTest`), reordering, grouping and the group order (`OrderingTest`),
   pairing codes (`PairingTest`), joining again after a join that stopped halfway (`MembershipTest`), what a phone brings along (`JoiningTest`), the longest title and link (`FavoriteLimitsTest`), cookie and privacy walls (`ConsentGateTest`), home screen rows, finding them again, the background refresh schedule (`RefreshScheduleTest`) and updating tiles in place (`ChannelPlanTest`), short and long presses of OK (`LongPressTest`), where Back and Done lead on the TV (`TvNavigationTest`), the Nuvio add-on address and its copy of the service names (`NuvioAddonTest`), the local list file and
   stored channel ids (`LocalLibraryStoreTest`), backup rules (`BackupRulesTest`).
-- Not covered by unit tests (needs a device): Firestore sync, the QR scanner, starting other apps,
+- Pairing, switching TVs, disconnecting, reading errors and saving are tested with a fake cloud
+  (`LibraryRepositoryTest`): nothing gets lost, mixed between lists or shown as empty.
+- Not covered by unit tests (needs a device): Firestore itself (`FirebaseSharedLists`, `CloudLibraryStore`), the QR scanner, starting other apps,
   the TV home screen. The emulator tests below cover part of the TV screens; check the rest by hand (below).
 - Test names describe behaviour in words: `` fun `tap stops at the maximum`() ``.
 - No instrumented/UI tests (AndroidX Test, Compose UI tests). What needs a device goes in the
@@ -58,6 +60,8 @@ screen and which item has the focus with `uiautomator` (`scripts/emulator_ui.py`
 - a list with three favorites in two services: the rows "All", "VRT MAX" and "VTM GO", and the
   remote moving down from Settings to a card in the last row; each row shows its number of
   favorites and the card with the focus says "Hold OK for options";
+- a card's options with a long press of OK, the edit dialog, and Move: the remote stays on the card
+  when it moves past the edge of the screen;
 - the order of the rows: pick a row up with OK, move it down, put it down; the new order is stored;
 - the largest font size: the remote still reaches Settings and its pages;
 - no crash or freeze in the log, and the app still runs at the end.
@@ -77,8 +81,7 @@ How it works and what it needs:
   focus, `check_open` then presses OK on it, `check_text` looks at what appeared.
 
 **Not covered** (needs something the emulator doesn't have, or the remote can't do through `adb`):
-a long press of OK on a card (Open, Move, Edit, Delete: `adb` can't hold a key down for half a
-second), opening a favorite in a streaming app (none installed), connecting a phone and the QR
+deleting a favorite, opening a favorite in a streaming app (none installed), connecting a phone and the QR
 codes (need the Firebase key and the network), the Nuvio add-on screen (needs a connected TV), the
 TV home screen rows (the emulator's launcher), and the phone screens (this is a TV emulator).
 Those stay in the manual checklist. Possible later step: a debug-only fake for the connection, so

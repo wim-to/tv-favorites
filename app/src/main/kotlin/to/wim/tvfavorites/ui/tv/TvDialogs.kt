@@ -45,6 +45,8 @@ fun TvDialogFrame(
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
+                // The edge of the screen that some TVs cut off stays free, however long the dialog is.
+                .padding(vertical = 27.dp)
                 .onPreviewKeyEvent { event ->
                     if (!event.isOk()) return@onPreviewKeyEvent false
                     when (event.type) {

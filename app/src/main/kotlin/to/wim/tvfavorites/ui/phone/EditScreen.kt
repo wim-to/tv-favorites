@@ -59,6 +59,7 @@ import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.launch.Launcher
 import to.wim.tvfavorites.launch.OpenFavoriteActivity
+import to.wim.tvfavorites.logic.DeepLinks
 import to.wim.tvfavorites.logic.Draft
 import to.wim.tvfavorites.logic.FavoriteLimits
 import to.wim.tvfavorites.logic.ServiceCatalog
@@ -79,6 +80,7 @@ fun AddScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val app = context.app
+    val scope = rememberCoroutineScope()
     var draft by remember(link) { mutableStateOf<Draft?>(null) }
     LaunchedEffect(link) {
         draft = runCatching { app.details.fetch(link) }.getOrElse {
@@ -91,9 +93,11 @@ fun AddScreen(
         draft = draft,
         onBack = onBack,
         onSave = { saved ->
-            app.library.add(saved)
-            Toast.makeText(context, resources.getString(R.string.added, saved.title), Toast.LENGTH_SHORT).show()
-            onSaved()
+            scope.launch {
+                val added = app.library.add(saved)
+                Toast.makeText(context, resources.getString(if (added) R.string.added else R.string.already_added, saved.title), Toast.LENGTH_SHORT).show()
+                onSaved()
+            }
         },
     )
 }
@@ -162,7 +166,7 @@ fun EditScreen(
             title = { Text(stringResource(R.string.delete_title)) },
             text = { Text(stringResource(R.string.delete_body, item.title)) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmDelete = false
                     app.library.delete(item.id)
                     onBack()
@@ -189,6 +193,8 @@ private fun DetailsForm(
     var form by rememberSaveable(draft != null, stateSaver = DraftSaver) { mutableStateOf(draft) }
     if (form == null && draft != null) form = draft
     var refreshing by remember { mutableStateOf(false) }
+    // A second tap while the screen closes must not save again.
+    var saving by remember { mutableStateOf(false) }
     var choosingService by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -245,6 +251,8 @@ private fun DetailsForm(
                 }
                 val titleTooLong = FavoriteLimits.titleTooLong(current.title)
                 val linkTooLong = FavoriteLimits.linkTooLong(current.url)
+                val webLink = DeepLinks.isWebLink(current.url.trim())
+                val linkError = if (linkTooLong) R.string.link_too_long else if (!webLink) R.string.link_invalid else null
                 OutlinedTextField(
                     value = current.title,
                     onValueChange = { form = current.copy(title = it) },
@@ -269,8 +277,8 @@ private fun DetailsForm(
                     value = current.url,
                     onValueChange = { form = current.copy(url = it) },
                     label = { Text(stringResource(R.string.field_link)) },
-                    isError = linkTooLong,
-                    supportingText = if (linkTooLong) ({ Text(stringResource(R.string.link_too_long)) }) else null,
+                    isError = linkError != null,
+                    supportingText = linkError?.let { { Text(stringResource(it)) } },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -283,9 +291,14 @@ private fun DetailsForm(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(
-                        onClick = { onSave(current) },
+                        onClick = {
+                            if (!saving) {
+                                saving = true
+                                onSave(current)
+                            }
+                        },
                         shapes = ButtonDefaults.shapes(),
-                        enabled = current.title.isNotBlank() && current.url.startsWith("http") && !titleTooLong && !linkTooLong,
+                        enabled = current.title.isNotBlank() && webLink && !titleTooLong && !linkTooLong,
                     ) {
                         Text(stringResource(R.string.action_save))
                     }

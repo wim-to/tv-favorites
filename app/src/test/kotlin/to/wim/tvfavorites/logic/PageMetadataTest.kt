@@ -51,4 +51,9 @@ class PageMetadataTest {
     fun `normalize ignores case, accents and punctuation`() {
         assertEquals("pokemon the series", Titles.normalize("Pokémon: The Series!"))
     }
+
+    @Test
+    fun `a character code that doesn't exist stays as it is`() {
+        assertEquals("A &#x110000; &#99999999; é", PageMetadataParser.decodeEntities("A &#x110000; &#99999999; &#233;"))
+    }
 }

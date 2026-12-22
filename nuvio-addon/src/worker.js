@@ -30,6 +30,10 @@ export default {
     const target = route(parts.slice(1));
     if (!target) return json({ error: "Not found" }, 404);
 
+    // Guessing addresses can't succeed, but every guess costs requests to Firebase.
+    const visitor = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if (env.LIMITER && !(await env.LIMITER.limit({ key: visitor })).success) return json({ error: "Too many requests" }, 429);
+
     reader ??= new HouseholdReader({ apiKey: env.FIREBASE_API_KEY, projectId: env.FIREBASE_PROJECT_ID, kv: env.IDENTITY });
     let list;
     try {
@@ -77,7 +81,7 @@ function json(body, status = 200, maxAge = 0) {
     headers: {
       ...CORS,
       "content-type": "application/json; charset=utf-8",
-      "cache-control": maxAge > 0 ? `max-age=${maxAge}` : "no-store",
+      "cache-control": maxAge > 0 ? `private, max-age=${maxAge}` : "no-store",
     },
   });
 }

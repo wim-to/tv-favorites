@@ -27,6 +27,7 @@ export class HouseholdReader {
     this.projectId = projectId;
     this.kv = kv;
     this.fetch = fetchImpl ?? globalThis.fetch.bind(globalThis);
+    /** The ID token in use, with the identity it belongs to: {uid, value, expiresAt}. */
     this.token = null;
   }
 
@@ -47,7 +48,7 @@ export class HouseholdReader {
 
   /** The join key in this identity's member document, or null when it is not a member. */
   async joinedWith(householdId) {
-    const { uid } = await this.identity();
+    const { uid } = await this.session();
     let member;
     try {
       member = await this.get(`${this.documents()}/households/${householdId}/members/${encodeURIComponent(uid)}`, { allowMissing: true });
@@ -73,11 +74,11 @@ export class HouseholdReader {
   }
 
   async join(householdId, joinKey) {
-    const { uid } = await this.identity();
+    const { uid } = await this.session();
     const url = `${this.documents()}/households/${householdId}/members?documentId=${encodeURIComponent(uid)}`;
     const response = await this.fetch(url, {
       method: "POST",
-      headers: { authorization: `Bearer ${await this.idToken()}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${(await this.session()).value}`, "content-type": "application/json" },
       body: JSON.stringify({ fields: { key: { stringValue: joinKey } } }),
     });
     // Already a member: fine. A wrong key or an unknown household: the rules refuse.
@@ -87,7 +88,7 @@ export class HouseholdReader {
   }
 
   async get(url, { allowMissing = false } = {}) {
-    const response = await this.fetch(url, { headers: { authorization: `Bearer ${await this.idToken()}` } });
+    const response = await this.fetch(url, { headers: { authorization: `Bearer ${(await this.session()).value}` } });
     if (response.status === 404 && allowMissing) return null;
     if (response.status === 403) throw new AccessDenied("Not a member");
     if (!response.ok) throw new Error(`Firestore answered ${response.status}`);
@@ -111,28 +112,32 @@ export class HouseholdReader {
     const body = await response.json();
     const identity = { uid: body.localId, refreshToken: body.refreshToken };
     await this.kv.put(IDENTITY_KEY, JSON.stringify(identity));
-    this.token = { value: body.idToken, expiresAt: Date.now() + (Number(body.expiresIn) - 60) * 1000 };
+    this.token = { uid: identity.uid, value: body.idToken, expiresAt: Date.now() + (Number(body.expiresIn) - 60) * 1000 };
     return identity;
   }
 
-  /** A Firebase ID token for the identity, refreshed shortly before it expires (after an hour). */
-  async idToken() {
-    if (this.token && this.token.expiresAt > Date.now()) return this.token.value;
+  /**
+   * The identity's uid with a Firebase ID token for it, refreshed shortly before it expires (after
+   * an hour). Always taken together: the stored identity can be another copy of the Worker's.
+   */
+  async session() {
+    if (this.token && this.token.expiresAt > Date.now()) return this.token;
     const identity = await this.identity();
-    if (this.token && this.token.expiresAt > Date.now()) return this.token.value;
+    if (this.token?.uid === identity.uid && this.token.expiresAt > Date.now()) return this.token;
     const response = await this.fetch(`https://securetoken.googleapis.com/v1/token?key=${this.apiKey}`, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: identity.refreshToken }).toString(),
     });
     if (!response.ok) {
-      // The identity was removed (or its token revoked): start again with a new one.
-      await this.kv.delete(IDENTITY_KEY);
       this.token = null;
+      // The identity was removed (or its token revoked): start again with a new one. Any other
+      // answer (too busy, out of order) says nothing about the identity.
+      if (response.status === 400 || response.status === 401) await this.kv.delete(IDENTITY_KEY);
       throw new Error(`Token refresh failed: ${response.status}`);
     }
     const body = await response.json();
-    this.token = { value: body.id_token, expiresAt: Date.now() + (Number(body.expires_in) - 60) * 1000 };
-    return this.token.value;
+    this.token = { uid: identity.uid, value: body.id_token, expiresAt: Date.now() + (Number(body.expires_in) - 60) * 1000 };
+    return this.token;
   }
 }

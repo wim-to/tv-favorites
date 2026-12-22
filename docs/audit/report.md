@@ -1,3 +1,61 @@
+# Second round, 2026-12-21
+
+Areas: security, bugs, gaps in functionality, architecture, performance, and sync, data corruption
+and leaks between lists or between the phone's own list and a shared one.
+
+**No leak was found.** With the rules from this repository in a local Firestore emulator, two
+households could not read, list, change or take over each other's data; a wrong key doesn't join;
+after leaving, a device is locked out. What was found are ways to lose data or get stuck when the
+connection fails at the wrong moment.
+
+| Id | Title | Severity | Status |
+| --- | --- | --- | --- |
+| TVF-04 | Connecting and disconnecting hung without a connection | Medium | **FIXED**, tested |
+| TVF-05 | Moving a card past the edge of a row lost the remote | Medium | **FIXED**, checked on a TV emulator: 47 of 47 checks pass, among them a card moved from first to last with the remote still on it |
+| TVF-06 | Anyone with the app's key can create households | Medium | **PROPOSAL**, see below |
+| TVF-07 | Joining could overwrite the TV's settings | Low | **FIXED**, tested |
+| TVF-09 | Nuvio add-on: mixed-up identity, identity thrown away on a busy server | Low | **FIXED**, tested |
+| TVF-10 | Nuvio add-on: no rate limit | Low | **FIXED**, 300 a minute per IP address |
+| TVF-11 | A device that lost its access never got back in | Low | **FIXED**, tested |
+| TVF-12 | A new household for every failed try | Low | **FIXED**, tested |
+| TVF-13 | A web page can make the TV open a web link | Low | **WON'T FIX**: Nuvio needs it, and it reads nothing |
+| TVF-14 | Duplicates by sharing twice or tapping Save twice | Low | **FIXED**, tested |
+| TVF-15 | Rules are deployed by hand and untested in this repository | Low | **PROPOSAL**: tests need a new dependency |
+| TVF-16 | Untranslated Firebase errors | Low | **FIXED** |
+| TV-1 | Long dialog ran past the safe edge of the TV | Low | **FIXED** |
+| S-01 | Disconnecting while the list couldn't be read left an empty list on the phone | High | **FIXED**, tested |
+| S-02 | After one reading error the list stopped updating until the app restarted | Medium | **FIXED**, tested |
+| S-03 | A list that never loaded was shown as "No favorites yet" | Medium | **FIXED**, tested |
+| S-04 | Editing on one device undid a move, or brought back a deleted favorite, from another | Medium | **FIXED**, not tested (Firestore itself) |
+| S-05 | A damaged list file was replaced by an empty one | Medium | **FIXED**, tested |
+| S-06 | Edits made while the phone connects got lost | Low | **FIXED**, tested |
+| S-07 | A refused change was not reported, or as a lasting sync problem | Low | **FIXED** |
+| S-08 | One deleted favorite made a whole reorder fail | Low | **FIXED**; the rules' answer was checked in the emulator, the app's code was not |
+| S-09 | A page with an invalid character code couldn't be read | Low | **FIXED**, tested |
+| S-10 | After switching TVs, Firestore's own copy of the old list stays in the app's private storage | Low | **OPEN**: never shown, not in backups |
+
+## Not checked
+
+- The deployed rules, the Firebase settings and the live add-on (production is out of scope).
+- The phone screens were read in the code, not seen. Pairing between a real phone and TV wasn't run.
+- Known holes in dependencies: OSV-Scanner can't read this project without lock files.
+- Startup and scrolling speed were not measured.
+
+## Gates
+
+| Gate | Before | After |
+| --- | --- | --- |
+| Unit tests | 88 pass | 110 pass |
+| Lint | 0 errors, 11 notices | 0 errors, 10 notices |
+| Nuvio add-on tests | 15 pass | 18 pass |
+| Script tests | 41 pass | 41 pass |
+| Secrets in the git history (gitleaks) | none in 38 commits | |
+
+The proposal for TVF-06 is unchanged (see "Proposals"): App Check needs an install from Google Play
+and a switch in the Firebase console.
+
+# First round, 2026-12-04
+
 Full audit of TV Favorites, 2026-12-04. Areas: functional bugs, visual bugs, architecture, account and data security.
 
 # Counts

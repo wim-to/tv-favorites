@@ -28,11 +28,13 @@ app/src/main/kotlin/to/wim/tvfavorites/
     Pairing               Household ids and the QR code's content.
     ChannelPlan           The home screen rows and their tiles; finding rows again, updating tiles.
     LongPress             A short or a long press of the remote's OK button.
+    SyncProblem           Why the shared list can't be reached (the screens translate it).
     TvNavigation          The TV's pages and where Back leads (the phone code returns to where it opened).
   data/
     LibraryStore          LocalLibraryStore (JSON file) and the interface.
-    CloudLibraryStore     Firestore: households/<id>/{members,favorites,settings}.
-    LibraryRepository     The list for the screens: local until paired, then the cloud; pairing.
+    SharedLists           What the repository needs of the cloud and of the stored household (faked in tests).
+    CloudLibraryStore     Firestore: households/<id>/{members,favorites,settings}; FirebaseSharedLists.
+    LibraryRepository     The list for the screens: local until paired, then the cloud; pairing; retries.
     DetailsFetcher        Reads shared pages (OkHttp).
     SettingsStore         DataStore: backed_up_settings and device_state.
   launch/               Launcher (intents, following DeepLinks), OpenFavoriteActivity (home screen tiles).
@@ -59,6 +61,11 @@ scripts/                Release helpers (Python/Java) and the emulator tests (em
   order) into the TV's list, without duplicate links (`Joining.carryOver`). A phone that switches
   from one TV to another brings nothing along: a shared list stays in its own household.
   Disconnecting keeps a copy on the phone.
+- Pairing, switching and disconnecting run one at a time in the app's scope (leaving the screen
+  doesn't stop them halfway) and give up after 20 seconds without an answer. Joining reads the TV's
+  list from the server first and stops when it can't: nothing on the TV or the phone has changed
+  then. What is edited on the phone while it connects goes along. Disconnecting first stores the copy on the phone, then lets go of the TV, and tells the
+  server afterwards; it is refused while the list isn't known, as the copy would be empty.
 - The rules refuse a favorite with a title over 500 or a link over 2,000 characters
   (`FavoriteLimits` has the same numbers). The Add and Edit forms and the TV's edit dialog say so
   and don't save; when a local list is copied into a shared one (joining, the TV's first start) a
@@ -66,8 +73,17 @@ scripts/                Release helpers (Python/Java) and the emulator tests (em
 - Lists never mix on the way: `LibraryRepository.library` goes back to "loading" whenever the
   list changes place (pairing, switching, disconnecting), and what was last read is kept per
   list, so an error never shows one household's list as another's.
+- After a reading error the repository starts again (after 2 seconds, up to 5 minutes) and keeps the
+  last list. Without access it first joins again with the stored key. A list that never loaded is
+  "not available" (`SyncProblem`), never empty: Firestore reports a list it never read as an empty
+  one from its cache, which `CloudLibraryStore` skips.
+- Editing writes only what was edited, moving only positions, and a favorite deleted on another
+  device stays deleted. The rules answer PERMISSION_DENIED, not NOT_FOUND, to a new position for a
+  deleted favorite.
 - Firestore keeps a copy on the device, so the list works offline and catches up later. Writes
-  are not awaited by the screens.
+  are not awaited by the screens; a refused change is reported (`changeFailed`).
+- The local list is written to a new file that then replaces the old one. A file that can't be read
+  is kept as `favorites.json.damaged`.
 - The Firebase API key comes from the `FIREBASE_API_KEY` repository secret (CI) or
   `-PfirebaseApiKey` (local). Without it `Connection.Unavailable`: the app works on one device.
 
@@ -125,6 +141,8 @@ An addition to the app's own TV screens and home screen rows, for people who bro
   phone. It only reads favorites and `settings/groups`; it writes nothing else. It stays a member
   once joined, so every request compares the key in the address with the key in its own member
   document (`HouseholdReader.joinedWith`) before reading anything.
+- **Limits:** 300 requests a minute per IP address (Cloudflare's rate limiting binding, `LIMITER`);
+  above that it answers 429 before reading anything.
 - **Catalogs:** "All" and one per service (named after it) in the user's order, landscape tiles,
   ids `tvfav:<favorite id>`, type `favorites` (not a series, so Nuvio lists the "streams" at once; not
   `movie`, as Nuvio adds the type to every row name). Nuvio never auto-plays them: its auto-play skips
