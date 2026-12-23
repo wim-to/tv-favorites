@@ -19,7 +19,9 @@ object DraftBuilder {
         val sharedName = sharedService?.name ?: ServiceCatalog.nameOf(ServiceCatalog.serviceIdFor(link.url))
         // A page whose title is only the site's name (a sign-in wall or a landing page) has the
         // site's general description and picture too: those say nothing about the show.
-        val usefulPage = page?.takeUnless { Titles.isGeneric(Titles.clean(it.title, sharedName, it.siteName), sharedName, it.siteName) }
+        // Asked with the name of the shared link's service and of the page that answered: they can differ.
+        val names = listOfNotNull(sharedName, ServiceCatalog.match(finalUrl)?.name).distinct()
+        val usefulPage = page?.takeUnless { p -> names.any { Titles.isGeneric(Titles.clean(p.title, it, p.siteName), it, p.siteName) } }
         // Never a consent wall's or a sign-in page's address: the page's own link or the shared one.
         val url = ConsentGate.chooseLink(link.url, finalUrl.ifBlank { link.url }, page?.canonicalUrl.orEmpty(), pageSaysNothing = page != null && usefulPage == null)
         val service = ServiceCatalog.match(url) ?: sharedService

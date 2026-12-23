@@ -199,7 +199,8 @@ private fun DetailsForm(
     val app = context.app
     val scope = rememberCoroutineScope()
     // The form's own copy, filled once the details are known.
-    var form by rememberSaveable(draft != null, stateSaver = DraftSaver) { mutableStateOf(draft) }
+    // Not rebuilt when the details arrive again after the screen restarted: what was typed stays.
+    var form by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(draft) }
     if (form == null && draft != null) form = draft
     var refreshing by remember { mutableStateOf(false) }
     // A second tap while the screen closes must not save again.

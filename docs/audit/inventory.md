@@ -1,7 +1,7 @@
 # Inventory
 
 ## Screens
-- Phone (`ui/phone/`): Home (list, paste link), Add (shared link), Edit, Settings (pair, disconnect, Nuvio address, appearance), Services, Group order. Navigation is an in-memory stack in `PhoneApp` (not saved over process death).
+- Phone (`ui/phone/`): Home (list, paste link), Add (shared link), Edit, Settings (pair, disconnect, Nuvio address, appearance), Services, Group order. Navigation is a stack in `PhoneApp`, saved with the screen's state since 2026-12-23.
 - TV (`ui/tv/`): Home (rows All + per service, long press actions: Open/Move/Edit/Delete), Pair (QR), Settings, Services, Rows (home screen rows), Row order, Nuvio (address QR).
 - Activities: `MainActivity` (exported, MAIN/LEANBACK + SEND text/plain), `OpenFavoriteActivity` (exported, VIEW `tvfavorites://open`, BROWSABLE). `InitializeProgramsReceiver` exported (system action). `HomeChannelsJob` not exported, BIND_JOB_SERVICE.
 

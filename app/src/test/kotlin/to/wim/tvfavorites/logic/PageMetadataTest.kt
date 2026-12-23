@@ -76,9 +76,16 @@ class PageMetadataTest {
 
     @Test
     fun `a page made to keep the phone busy is read quickly`() {
-        for (opener in listOf("<script type='application/ld+json'>", "<title ", "<meta ", "<link rel='canonical' ")) {
+        val size = 1_500_000
+        val pages =
+            listOf("<script type='application/ld+json'>", "<title ", "<meta ", "<link rel='canonical' ", "<meta a='", "&").map { it.repeat(size / it.length) } +
+                // One tag that is a single long word, and schema data that never names a picture.
+                listOf("<head><meta " + "a".repeat(size) + "></head>", "<link " + "a-".repeat(size / 2) + ">") +
+                ("<script type='application/ld+json'>" + "\"image\":{".repeat(size / 9) + "</script>")
+        for (page in pages) {
+            val opener = page.take(40)
             val started = System.nanoTime()
-            PageMetadataParser.parse(opener.repeat(1_500_000 / opener.length), "https://x.org/a")
+            PageMetadataParser.parse(page, "https://x.org/a")
             val seconds = (System.nanoTime() - started) / 1e9
             assertTrue("$opener took $seconds s", seconds < 5)
         }
@@ -100,5 +107,19 @@ class PageMetadataTest {
         assertEquals(charset("windows-1252"), PageMetadataParser.charsetOf("windows-1252", latin))
         assertEquals(Charsets.UTF_8, PageMetadataParser.charsetOf(null, "<head><title>Café</title></head>".toByteArray()))
         assertEquals(Charsets.UTF_8, PageMetadataParser.charsetOf("no-such-set", latin))
+    }
+
+    @Test
+    fun `tags far into a large page are still read`() {
+        val html = "<head><style>" + "a{}".repeat(300_000) + """</style><meta property="og:title" content="De Mol"></head><body>""" + "<p>x</p>".repeat(50_000) +
+            """<script type="application/ld+json">{"image":"https://i/mol.jpg"}</script></body>"""
+        val page = PageMetadataParser.parse(html, "https://x.org/a")
+        assertEquals("De Mol" to "https://i/mol.jpg", page.title to page.imageUrl)
+    }
+
+    @Test
+    fun `a page that names a character set it can't be in is read as UTF-8`() {
+        assertEquals(Charsets.UTF_8, PageMetadataParser.charsetOf(null, """<meta charset="utf-16"><title>Café</title>""".toByteArray()))
+        assertEquals(Charsets.UTF_8, PageMetadataParser.charsetOf("iso-8859-1", byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "<title>Café</title>".toByteArray()))
     }
 }

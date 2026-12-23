@@ -16,7 +16,7 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   under a section header in the primary colour. Titles of pages are semibold.
 - On the TV the remote's focus is the only filled accent: the focused tile or button takes the
   primary colour, becomes fully round and grows a little (3 %). Nothing else on a page is filled
-  with the primary colour.
+  with the primary colour, except the round badge on a card that is being moved.
 - TV pages below the home screen have two columns inside the overscan margin (48 × 27 dp): the
   title and what the page is about on the left (372 dp), the tiles on the right. Above 1.3× text
   size they become one scrolling column.

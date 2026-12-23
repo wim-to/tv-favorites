@@ -1,6 +1,6 @@
 # Findings, TV Favorites (2026-12-04)
 
-This is the first round as it was found. What was fixed since, and the findings of 2026-12-21, are in `report.md`.
+This is the first round as it was found. What was fixed since, and the findings of 2026-12-21 and 2026-12-23, are in `report.md`.
 
 No Critical or High findings. No path was found where one household can read or write another's list.
 

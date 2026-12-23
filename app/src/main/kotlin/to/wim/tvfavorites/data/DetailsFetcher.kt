@@ -73,7 +73,8 @@ class DetailsFetcher(private val http: OkHttpClient) {
                 .header("Accept-Language", Locale.getDefault().toLanguageTag() + ",en;q=0.5")
                 .build()
         val call = http.newCall(request)
-        call.timeout().timeout(left, TimeUnit.NANOSECONDS)
+        // Not all of it for one request: a site that keeps the first one waiting leaves time for the next.
+        call.timeout().timeout(minOf(left, TimeUnit.SECONDS.toNanos(MAX_SECONDS_EACH)), TimeUnit.NANOSECONDS)
         call.execute().use { response ->
             if (!response.isSuccessful) return null
             val body = response.body.source()
@@ -87,5 +88,6 @@ class DetailsFetcher(private val http: OkHttpClient) {
     companion object {
         private const val MAX_PAGE_BYTES = 1_500_000L
         private const val MAX_SECONDS = 25L
+        private const val MAX_SECONDS_EACH = 12L
     }
 }

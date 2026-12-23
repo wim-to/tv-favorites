@@ -17,11 +17,9 @@ data class PageMetadata(
 )
 
 object PageMetadataParser {
-    private val attribute = Regex("""([a-zA-Z:_-]+)\s*=\s*("([^"]*)"|'([^']*)')""")
+    // A name is read once from its start (possessive, not inside another name): a tag that is one long word stays quick.
+    private val attribute = Regex("""(?<![a-zA-Z:_-])([a-zA-Z:_-]++)\s*=\s*("([^"]*)"|'([^']*)')""")
     private val titleOpen = Regex("""<title[^>]{0,200}>""", RegexOption.IGNORE_CASE)
-
-    /** The part of a page that is read: preview tags are in its head. Keeps a huge or hostile page quick. */
-    const val MAX_PAGE_CHARS = 400_000
 
     /** The longest description kept; a preview is a few sentences. */
     const val MAX_DESCRIPTION = 1000
@@ -29,18 +27,22 @@ object PageMetadataParser {
     private val metaCharset = Regex("""<meta[^>]{0,200}charset\s*=\s*["']?([A-Za-z0-9_.:-]{2,40})""", RegexOption.IGNORE_CASE)
 
     /**
-     * How a page's bytes are written: as the server says ([header]), else as the page itself says
-     * near its start, else UTF-8. An unknown name is UTF-8 too.
+     * How a page's bytes are written: by its byte-order mark, else as the server says ([header]),
+     * else as the page itself says near its start, else UTF-8. An unknown name is UTF-8 too.
      */
     fun charsetOf(header: String?, bytes: ByteArray): java.nio.charset.Charset {
+        fun startsWith(vararg mark: Int) = bytes.size >= mark.size && mark.indices.all { bytes[it] == mark[it].toByte() }
+        if (startsWith(0xEF, 0xBB, 0xBF)) return Charsets.UTF_8
+        if (startsWith(0xFE, 0xFF) || startsWith(0xFF, 0xFE)) return Charsets.UTF_16
         val start = String(bytes, 0, minOf(bytes.size, 4096), Charsets.ISO_8859_1)
-        val name = header ?: metaCharset.find(start)?.groupValues?.get(1)
+        // A tag that could be read byte by byte is not in UTF-16 or UTF-32, whatever it says (browsers read it as UTF-8).
+        val inPage = metaCharset.find(start)?.groupValues?.get(1)?.takeUnless { it.startsWith("utf-16", ignoreCase = true) || it.startsWith("utf-32", ignoreCase = true) }
+        val name = header ?: inPage
         return name?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
     }
 
     /** Reads the page's own description of itself. Relative image links are made absolute with [pageUrl]. */
-    fun parse(page: String, pageUrl: String): PageMetadata {
-        val html = page.take(MAX_PAGE_CHARS)
+    fun parse(html: String, pageUrl: String): PageMetadata {
         val head = html.substringBefore("</head>", html)
         val meta = mutableMapOf<String, String>()
         for (attrs in tags(head, "meta")) {

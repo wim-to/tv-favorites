@@ -67,6 +67,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
@@ -104,8 +105,12 @@ fun TvHomeScreen(
 
     val scope = rememberCoroutineScope()
 
+    var opening by remember { mutableStateOf<Job?>(null) }
+
     fun open(item: Favorite) {
-        scope.launch {
+        // A second press of OK while the app is looked up must not open it twice.
+        if (opening?.isActive == true) return
+        opening = scope.launch {
             val result = Launcher(context).open(item.url, item.serviceId, library?.overrides?.get(item.serviceId))
             OpenFavoriteActivity.showResult(context, result, ServiceCatalog.nameOf(item.serviceId))
         }

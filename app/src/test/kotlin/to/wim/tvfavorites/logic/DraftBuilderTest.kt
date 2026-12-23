@@ -60,4 +60,13 @@ class DraftBuilderTest {
         val show = PageMetadata(title = "Dark | Netflix", canonicalUrl = "https://www.netflix.com/title/1")
         assertEquals("https://www.netflix.com/title/1", DraftBuilder.build(SharedLink("https://www.netflix.com/be/title/1", ""), "https://www.netflix.com/be/title/1", show).url)
     }
+
+    @Test
+    fun `a sign-in page is recognised by the name of the service that answered`() {
+        // The shared link's path isn't one the app knows, so only its host names it; the page that answers is VRT MAX's.
+        val link = SharedLink("https://www.vrt.be/s/abc", "De Mol")
+        val wall = PageMetadata(title = "VRT MAX", description = "Kijk gratis naar alles van VRT.", imageUrl = "https://vrt.be/logo.png")
+        val draft = DraftBuilder.build(link, "https://www.vrt.be/vrtmax/aanmelden", wall)
+        assertEquals(listOf(link.url, "", ""), listOf(draft.url, draft.description, draft.imageUrl))
+    }
 }
