@@ -20,9 +20,17 @@ Newest first. Add an entry for every notable choice: what was decided, why, and 
 - **Actions in the workflows are pinned to a commit**, with the version as a comment; Dependabot
   keeps them current. A moved tag can then no longer run other code in the job that holds the
   signing key. Useful for the other apps too; the owner decides.
-- **Not built, on purpose:** a "Delete shared list" action, a confirmation before a scanned code
-  joins, a lock file for the add-on's deploy tool, and stricter rules. Each changes what users see
-  or needs a hand-made deploy; they are proposals in `docs/audit/report.md`.
+- **Left for later in this round:** deleting the shared list, a question before a scanned code
+  joins and a lock file for the add-on's deploy tool were built the same day (the next two
+  entries). Stricter rules were not: see `docs/audit/report.md`, P4.
+
+## 2026-12-23: The add-on's deploy tool has a lock file
+The deploy ran `npx wrangler@4.160.0`: the tool was pinned, the ninety packages it pulls in were
+not, and that job holds the Cloudflare token. `nuvio-addon/package.json` now names wrangler as a
+development dependency and `package-lock.json` records every package with its checksum; the
+workflow installs with `npm ci --ignore-scripts` (no package may run code while installing) and
+turns wrangler's usage statistics off. The add-on's own code still uses no packages. Dependabot
+keeps the tool current.
 
 ## 2026-12-23: Delete all favorites, and a question before a phone's list goes to a TV
 - **Settings › Delete all favorites** (phone and TV) deletes every favorite the device knows, for
