@@ -11,3 +11,6 @@
 - `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firestore.googleapis.com` (called by the Worker), Cloudflare API, GitHub Actions secrets `FIREBASE_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, signing keystore secrets (release.yml).
 - Third-party pages the app reads when a link is shared (any streaming site), picture hosts, Nuvio / Stremio clients, Play Store / Play Services code scanner.
 - Gradle builds, emulator and screenshot runs (CI is the baseline).
+
+## Third round, 2026-12-23
+Same scope. Run locally this time: `./gradlew testDebugUnitTest lintDebug`, the add-on and script tests, gitleaks over the whole history, zizmor on the workflows, Semgrep with its rules from GitHub (the registry is blocked here). Not run: OSV-Scanner (no lock files, its service is blocked), an emulator or a device (the owner's choice), anything against production.

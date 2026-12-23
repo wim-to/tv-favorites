@@ -1,3 +1,130 @@
+# Third round, 2026-12-23
+
+A full audit by three reviewers who read the code before any earlier finding: bugs, security,
+and screens, architecture and speed. Nothing they found repeats an earlier finding.
+
+**No Critical or High finding, and again no way for one household to read or change another's
+list.** The weak spots were in what the app trusts: what a paired device stores, what a web page
+answers, and what Android gives back after it restarts a screen.
+
+| Severity | Found | Fixed | Proposal | Open |
+| --- | --- | --- | --- | --- |
+| Critical | 0 | | | |
+| High | 0 | | | |
+| Medium | 13 | 11 | 2 | 0 |
+| Low | 27 | 14 | 4 | 9 |
+
+| Id | Title | Severity | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| R3-01 | A stored favorite with a field of the wrong kind (a text where a number belongs) crashed every phone and TV of the household at each start; any device with the code could store one | Medium | CONFIRMED (`CloudLibraryStore.toFavorite` used `getString`/`getLong`, which throw) | **FIXED**, tested |
+| R3-02 | A site that sends visitors to its sign-in or start page had that address saved as the favorite's link | Medium | CONFIRMED, test failed before | **FIXED**, tested |
+| R3-03 | A link whose host is `all` gave the TV two rows with the same key: the home screen crashed | Medium | CONFIRMED by trace | **FIXED**, tested |
+| R3-04 | Text shared as styled text was refused as "no link" | Medium | CONFIRMED (`getStringExtra` on a `CharSequence`) | **FIXED** |
+| R3-05 | The Add screen waited up to 140 seconds on a slow site, and minutes on a page built to keep the parser busy (2.3 s for 80 KB, growing with the square of the size) | Medium | CONFIRMED, measured | **FIXED**, tested: nine hostile pages of 1.5 MB together take under 4 s |
+| R3-06 | A page's very long description or picture link went into the saved state and the stored favorite: a crash in the background or a refused save | Medium | CONFIRMED by trace | **FIXED**, tested |
+| R3-07 | A failed code scan (scanner still downloading, no camera) showed nothing: "Connect to TV" looked dead | Medium | CONFIRMED | **FIXED** |
+| R3-08 | The phone forgot the open page and what was typed when Android restarted the screen (new text size or language, app closed in the background) | Medium | CONFIRMED | **FIXED**, tested (`RouteTest`); typed text in the TV's dialogs is still lost that way |
+| R3-09 | The keyboard could cover the Link and Picture fields on Add and Edit | Medium | SUSPECTED (needs a phone) | **FIXED** by the standard order of the two modifiers; not seen on a phone |
+| R3-10 | On the TV, with larger text or a longer language, the left column of the Nuvio and code pages ran off the screen, "Done" included | Medium | CONFIRMED by arithmetic | **FIXED**: the column scrolls to the focused button; not seen on a TV |
+| R3-11 | TV cards with a picture had no name for a screen reader | Medium | CONFIRMED | **FIXED** |
+| R3-12 | Opening a favorite on the TV asked Android for every installed app and its name on the main thread | Medium | CONFIRMED | **FIXED**; a second press during the lookup is ignored |
+| R3-13 | Workflows ran actions by a tag that can be moved, in the jobs that hold the signing key and the Cloudflare token | Medium | CONFIRMED (zizmor) | **FIXED** for the actions (pinned to commits); the add-on's deploy tool: proposal P3 |
+| R3-14 | "Removing your data" in PRIVACY.md said disconnecting and uninstalling remove the data; the shared list stays in Firebase | Medium | CONFIRMED | **FIXED** in the text; a way to delete it in the app: proposal P1 |
+| R3-15 | PRIVACY.md said the list goes to Firebase once paired (the TV stores it from its first start) and that a page is read once (up to four requests) | Low | CONFIRMED | **FIXED** in the text |
+| R3-16 | A link pattern set without an app was never used | Low | CONFIRMED, test failed before | **FIXED**, tested |
+| R3-17 | The page title lost its real part when that contained the service's name inside a word ("Carte blanche" on ARTE) | Low | CONFIRMED | **FIXED**, tested |
+| R3-18 | A link written as `HTTPS://` was accepted and then called invalid | Low | CONFIRMED, test failed before | **FIXED**, tested |
+| R3-19 | Pages not in UTF-8 gave garbled accents | Low | CONFIRMED | **FIXED**, tested |
+| R3-20 | "Look up again" undid what was typed while it ran, and reported a failure when the screen was just closed | Low | CONFIRMED | **FIXED** |
+| R3-21 | Another app could crash the tile-opening screen with `tvfavorites:x` | Low | CONFIRMED | **FIXED** |
+| R3-22 | Editing a title on the TV put back the link and picture as they were when the dialog opened | Low | CONFIRMED | **FIXED**, tested |
+| R3-23 | Home screen rows stayed old after a reading problem cleared | Low | CONFIRMED | **FIXED** |
+| R3-24 | A double tap opened a page twice | Low | CONFIRMED | **FIXED** |
+| R3-25 | A picture link from a page or another device could point at a file on the device | Low | CONFIRMED (shown only, never sent anywhere) | **FIXED**, tested |
+| R3-26 | Add-on: when two requests raced its first join, one with a wrong key could be let through | Low | SUSPECTED (needs the household id and a narrow moment) | **FIXED**, tested with a fake Firebase |
+| R3-27 | The Nuvio address (it gives access to the list) was copied without marking it sensitive | Low | CONFIRMED | **FIXED** |
+| R3-28 | Service choices in the Add form were 32 dp tall; Save and "Look up again" did not wrap; the TV's actions dialog had no limit on a long title; the service row was announced as "not selected" | Low | CONFIRMED | **FIXED** |
+| R3-29 | docs/design.md said nothing else is filled with the primary colour; the badge on a moving card is | Low | CONFIRMED | **FIXED** in the text |
+| R3-30 | A scanned code joins at once and copies the phone's own list into that household | Low | CONFIRMED | **PROPOSAL** P2 |
+| R3-31 | The rules check only a favorite's title and link, and nothing in the settings documents | Low (the crash it allowed is R3-01) | CONFIRMED | **PROPOSAL** P4 |
+| R3-32 | Words such as "consent" or "/privacy" anywhere in an address mark a real show page as a cookie wall ("/films/le-consentement") | Low | CONFIRMED | **OPEN** |
+| R3-33 | The title hint from shared text breaks on an apostrophe ("J'ai trouvé …"); filler words such as "Watch" are cut from real titles ("Watch What Happens Live") | Low | CONFIRMED | **OPEN**: only used when the page gives no title |
+| R3-34 | A shared link loses its part after `#` (Plex's web links) | Low | CONFIRMED | **OPEN** |
+| R3-35 | A favorite saved in the instant pairing finishes can be lost | Low | SUSPECTED (milliseconds) | **OPEN** |
+| R3-36 | TV: after Back from a settings page, or after deleting a card, the remote isn't put back where it was | Low | part CONFIRMED, part SUSPECTED | **OPEN**: needs a TV to get right |
+| R3-37 | TV: "App not found" and "No rows yet" show for a moment while loading; the app-choice dialog lists every app before Save | Low | CONFIRMED | **OPEN** |
+| R3-38 | Phone: the list isn't lazy and reordering can't scroll; slow only with hundreds of favorites | Low | CONFIRMED | **OPEN**: a rebuild of the list, not a fix |
+| R3-39 | The list file and Firebase start on the main thread; the hourly job always runs its full 20 seconds; holding left or right while moving a card writes at every step | Low | CONFIRMED | **OPEN** |
+| R3-40 | "Done" on the TV's code pages, where the wording table says "Close" for a page that only shows something | Low | a reading of the table | **OPEN**: the owner's call |
+
+## Proposals
+
+- **P1, delete the shared list from the app.** Disconnecting removes only the device; the list
+  stays in Firebase for good, and the rules never let a household be deleted. A "Delete shared
+  list" action would remove the favorites, the settings and the device's own record. It changes
+  what users see, so it is the owner's decision.
+- **P2, confirm before a scanned code joins.** "Share your N favorites with this TV?" stops a
+  code made by someone else from collecting a phone's list.
+- **P3, a lock file for the add-on's deploy tool.** The deploy runs `npx wrangler@4.160.0`: the
+  tool is pinned, what it pulls in is not, and that job holds the Cloudflare token. A committed
+  `package-lock.json` with `npm ci` closes it; it adds a development dependency to the repository.
+  Also: the emulator workflow needs write access only for its last step, and the signing secrets
+  could live in a GitHub environment limited to `main`.
+- **P4, stricter rules.** Type checks on every field of a favorite and a list of allowed fields
+  for the settings and member documents. The app no longer depends on it (R3-01), and the rules
+  are deployed by hand and untested here (TVF-15), so it waits for that.
+- TVF-06 (App Check) and TVF-15 (rules tests and deploy) are unchanged. New to weigh with them:
+  the add-on's one identity is a member of every household that uses Nuvio, so its stored sign-in
+  is a key to all of those lists. A read-only key per household would be the real answer; it needs
+  a rules change.
+
+## Verified sound
+
+- Rules: an outsider can't read, list, join or take over a household; a member record can't be
+  rewritten; the household document never changes. Pairing ids and keys come from `SecureRandom`
+  (about 143 and 190 bits) and are checked against a strict pattern when scanned.
+- Add-on: GET only; every data route needs a well-formed `<id>~<key>`; the key is compared in
+  constant time on every request; it never fetches an address a caller gives; errors say nothing;
+  300 requests a minute per address.
+- Android: `OpenFavoriteActivity` opens only http(s) and never parses an intent from text; the
+  share target reads text only; no cleartext, no cookie jar, no WebView; backups hold appearance
+  settings only; nothing sensitive is logged.
+- Sync: pairing, switching and leaving are serialised and survive the screen closing; a cached
+  empty list is not shown as the list; local writes are atomic; home screen rows are never synced
+  from an unknown list.
+- Texts: all 118 strings exist in six languages with the same placeholders; the shared wording
+  table and the subtext rules hold.
+- Secrets: none in 39 commits (gitleaks). Release signing passes secrets by environment, writes
+  the keystore with mode 0600 and removes it; no workflow runs untrusted code with secrets.
+
+## Tools
+
+gitleaks: clean. zizmor: 31 notes before, the 16 about unpinned actions are fixed; the rest are
+P3. Semgrep (rules from GitHub, the registry is blocked): 32 leads, all either the pinned actions,
+the two exported activities (sound) or test scripts. OSV-Scanner: not run (no lock files, its
+service is blocked here). The changes were reviewed twice by other reviewers; eight points in the
+fixes themselves were corrected (among them a pattern that was still slow on one long tag).
+
+## Not checked
+
+- Nothing was run on a phone, a TV or an emulator in this round (the owner's choice). The screen
+  changes (R3-09, R3-10 and the wrapping buttons) compile and follow the standard way, but were
+  not seen.
+- Production: the deployed rules, the Firebase key's restrictions (it should be limited to the
+  sign-in and Firestore services), that only anonymous sign-in is on, that the old add-on at
+  `tv-favorites-nuvio.wim-8af.workers.dev` and its Firebase user are gone, that Cloudflare keeps
+  no request logs for the add-on (addresses hold the key), and that `main` and the `v*` tags are
+  protected on GitHub.
+
+## Gates
+
+| Gate | Before | After |
+| --- | --- | --- |
+| Unit tests | 110 pass | 131 pass |
+| Lint | 0 errors, 11 notices | 0 errors, 11 notices |
+| Nuvio add-on tests | 18 pass | 19 pass |
+| Script tests | 41 pass | 41 pass |
+
 # Second round, 2026-12-21
 
 Areas: security, bugs, gaps in functionality, architecture, performance, and sync, data corruption

@@ -98,4 +98,10 @@ class DeepLinksTest {
         assertEquals(false, DeepLinks.isWebLink("content://media/external/file/1"))
         assertEquals(false, DeepLinks.isWebLink(""))
     }
+
+    @Test
+    fun `a link pattern is used without an app too`() {
+        val plan = DeepLinks.plan("https://x.org/show/42", "x.org", null, ServiceOverride(linkTemplate = "xapp://show/{id}"))
+        assertEquals(listOf(LaunchAttempt.View("xapp://show/42", null), LaunchAttempt.View("https://x.org/show/42", null)), plan)
+    }
 }

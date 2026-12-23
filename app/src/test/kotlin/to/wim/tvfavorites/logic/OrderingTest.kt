@@ -63,4 +63,13 @@ class OrderingTest {
         val incoming = listOf(fav("x", "netflix", 0).copy(url = "https://x/a/"), fav("y", "netflix", 0).copy(url = "https://x/new"))
         assertEquals(listOf("y"), Ordering.withoutDuplicates(list, incoming).map { it.id })
     }
+
+    @Test
+    fun `an edit of the text keeps what changed elsewhere meanwhile`() {
+        val opened = Favorite(id = "1", title = "Dark", url = "https://old.example/1", serviceId = "netflix", imageUrl = "https://i/old.jpg", position = 1)
+        val now = opened.copy(url = "https://www.netflix.com/title/1", imageUrl = "https://i/new.jpg", position = 5)
+        val saved = Ordering.withText(listOf(now), opened.copy(title = "Dark (2017)", description = "Time travel"))
+        assertEquals(now.copy(title = "Dark (2017)", description = "Time travel"), saved)
+        assertEquals(null, Ordering.withText(emptyList(), opened))
+    }
 }

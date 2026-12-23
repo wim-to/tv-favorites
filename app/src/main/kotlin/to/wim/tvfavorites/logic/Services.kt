@@ -333,7 +333,13 @@ object ServiceCatalog {
     }
 
     /** The id to store for [url]: a known service, or the link's host ("example.com"). */
-    fun serviceIdFor(url: String): String = match(url)?.id ?: hostOf(url) ?: "other"
+    fun serviceIdFor(url: String): String = match(url)?.id ?: storedId(hostOf(url))
+
+    /**
+     * [id] as the list keeps it: "other" when there is none, and for [ChannelPlan.ALL], which is
+     * the row with every favorite (a host can be named "all"; two rows with one key crash the TV).
+     */
+    fun storedId(id: String?): String = id?.takeIf { it.isNotBlank() && it != ChannelPlan.ALL } ?: "other"
 
     /** The name to show for [serviceId]: the service's name, or the host itself. */
     fun nameOf(serviceId: String): String = byId(serviceId)?.name ?: serviceId

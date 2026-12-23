@@ -42,7 +42,8 @@ object SharedText {
                     name.isNotEmpty() && !name.startsWith("utm_") && name !in trackingParams
                 }?.joinToString("&")
                 ?.takeIf { it.isNotEmpty() }
-        val base = url.substringBefore('#').substringBefore('?')
+        // "HTTPS://…" is a web link too; the rest of the app compares the scheme in lower case.
+        val base = url.substringBefore('#').substringBefore('?').let { it.substringBefore("://").lowercase(Locale.ROOT) + "://" + it.substringAfter("://", "") }
         return if (query != null) "$base?$query" else base
     }
 

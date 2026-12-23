@@ -6,7 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -32,7 +35,40 @@ sealed interface Route {
     data object Services : Route
 
     data object GroupOrder : Route
+
+    /** This page as text, to keep the open pages across a restart of the screen. */
+    fun encode(): List<String> =
+        when (this) {
+            Home -> listOf("home")
+            is Add -> listOf("add", link.url, link.titleHint)
+            is Edit -> listOf("edit", id)
+            Settings -> listOf("settings")
+            Services -> listOf("services")
+            GroupOrder -> listOf("groups")
+        }
+
+    companion object {
+        fun decode(parts: List<String>): Route? =
+            when (parts.firstOrNull()) {
+                "home" -> Home
+                "add" -> parts.takeIf { it.size == 3 }?.let { Add(SharedLink(it[1], it[2])) }
+                "edit" -> parts.getOrNull(1)?.let(::Edit)
+                "settings" -> Settings
+                "services" -> Services
+                "groups" -> GroupOrder
+                else -> null
+            }
+
+        /** The pages that were open, oldest first; always starting from the list. */
+        fun decodeStack(saved: List<List<String>>): List<Route> = listOf(Home) + saved.mapNotNull(::decode).filter { it != Home }
+    }
 }
+
+private val RouteStackSaver =
+    listSaver<SnapshotStateList<Route>, ArrayList<String>>(
+        save = { stack -> stack.map { ArrayList(it.encode()) } },
+        restore = { saved -> Route.decodeStack(saved).toMutableStateList() },
+    )
 
 /**
  * The phone app: the list, adding and editing favorites, and settings. [shared] is a link that
@@ -45,12 +81,14 @@ fun PhoneApp(
 ) {
     val context = LocalContext.current
     val app = context.app
-    val stack = remember { mutableStateListOf<Route>(Route.Home) }
+    // Saved: a new text size or language, or Android closing the app in the background, keeps the open page.
+    val stack = rememberSaveable(saver = RouteStackSaver) { mutableStateListOf<Route>(Route.Home) }
     val settings by app.settings.settings.collectAsStateWithLifecycle(Settings())
     val device by app.settings.device.collectAsStateWithLifecycle(DeviceState())
 
     fun push(route: Route) {
-        stack.add(route)
+        // A second tap while the page slides in must not open it twice.
+        if (stack.last() != route) stack.add(route)
     }
 
     fun pop() {

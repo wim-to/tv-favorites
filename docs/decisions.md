@@ -2,6 +2,28 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-23: Third audit: what others wrote is read without trust
+- **Stored favorites.** Every device with the pairing code (or the Nuvio address) can write to the
+  shared list, and the rules only check a favorite's title and link. The app now reads each field
+  for what it is (`FavoriteDocument`) instead of asking Firestore for a string or a number, which
+  throws on anything else and took every device of the household down at each start. Not chosen:
+  checking every field in `firestore.rules` alone, because the rules are deployed by hand and
+  would not be live with the release. Tightening them as well stays a proposal
+  (`docs/audit/report.md`).
+- **The row "All" owns the key `all`.** A link whose host is literally `all` got that key as its
+  service and gave the TV two rows with one key (a crash). Such an id is stored and read as `other`.
+- **Pages.** Tags are found by scanning the page once instead of with patterns that could take
+  minutes on a page built for it; the lookup has one time limit; nothing but http(s) is kept as a
+  picture.
+- **A link pattern without an app** (Settings › Streaming apps) is now tried, in any app that takes
+  it. A paired device could already choose both the app and the pattern, so this gives it nothing new.
+- **Actions in the workflows are pinned to a commit**, with the version as a comment; Dependabot
+  keeps them current. A moved tag can then no longer run other code in the job that holds the
+  signing key. Useful for the other apps too; the owner decides.
+- **Not built, on purpose:** a "Delete shared list" action, a confirmation before a scanned code
+  joins, a lock file for the add-on's deploy tool, and stricter rules. Each changes what users see
+  or needs a hand-made deploy; they are proposals in `docs/audit/report.md`.
+
 ## 2026-12-21: Sync never guesses: an unknown list is not an empty list
 
 From the second full audit (`docs/audit/`). Before, a list that couldn't be read could look empty;

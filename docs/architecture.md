@@ -23,6 +23,7 @@ app/src/main/kotlin/to/wim/tvfavorites/
     PageMetadata          Open Graph / Twitter / <title> parsing; Titles cleans site names.
     Draft                 DraftBuilder: a new favorite from the shared link and its page.
     Services              ServiceCatalog: known services, their hosts and TV apps.
+    FavoriteDocument      A favorite as stored in the shared list, read without trusting its fields.
     DeepLinks             Which TV app opens a service and in which order links are tried.
     Ordering              Sorting, moving (whole list or within a service), grouping.
     Pairing               Household ids and the QR code's content.
@@ -95,7 +96,21 @@ recognises cookie and privacy walls on any site, by their address (`consent.`, `
 consent itself: it ignores the wall, tries the page the wall would return to (any link in its
 query parameters), and never stores the wall's address (`ConsentGate.chooseLink` keeps the page's
 own `al:android:url`/`og:url`, or the shared link). Titles lose the site's name and a season part
-("Seizoen 2"); a link's path gives a last-resort title ("mijn-restaurant~<id>" → "Mijn Restaurant").
+("Seizoen 2"; the name must stand as whole words, so "Carte blanche" isn't taken for ARTE); a link's path gives a last-resort title ("mijn-restaurant~<id>" → "Mijn Restaurant").
+
+A page that says nothing about a show (its title is only the site's name) may be the sign-in or
+start page the site sent the visitor to: its address is then not kept either when it is the site's
+start page, a sign-in page or carries the way back in its address (`ConsentGate.isDetour`); the
+shared link stays. A short link that leads to the show's own page is still replaced by that page.
+
+The whole lookup has one limit of 25 seconds (12 for one request), a page is read in the character
+set it names, and tags are found in one pass over the page (`PageMetadataParser.tags`), so a page
+built to keep the parser busy costs no more than its size. A description is cut at 1,000
+characters; a picture is only ever an http(s) address.
+
+What the shared list holds is read the same careful way (`FavoriteDocument`): every device with
+the code can write there, so a field of the wrong kind is read as empty, never as a crash, and the
+service id `all` (the key of the TV's row with everything) is read as `other`.
 
 **Pictures** are the service's own, from the shared page: every `og:image` (with its size), Twitter
 card and schema.org image; a landscape one is preferred, as the phone's thumbnails, the TV's cards

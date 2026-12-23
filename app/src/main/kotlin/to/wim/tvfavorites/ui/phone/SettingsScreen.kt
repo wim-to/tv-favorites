@@ -1,9 +1,11 @@
 package to.wim.tvfavorites.ui.phone
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
+import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -33,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
@@ -81,8 +84,17 @@ fun SettingsScreen(
     fun scan() {
         val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
         scope.launch {
-            val raw = runCatching { GmsBarcodeScanning.getClient(context, options).startScan().await().rawValue }.getOrNull() ?: return@launch
-            val household = Pairing.parse(raw)
+            // Closing the scanner cancels this; anything else (the scanner still downloading, no camera) is a failure to tell.
+            val raw =
+                try {
+                    GmsBarcodeScanning.getClient(context, options).startScan().await().rawValue
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    snackbar.showSnackbar(resources.getString(R.string.pair_failed))
+                    return@launch
+                }
+            val household = raw?.let(Pairing::parse)
             if (household == null) {
                 snackbar.showSnackbar(resources.getString(R.string.pair_wrong_code))
                 return@launch
@@ -148,8 +160,12 @@ fun SettingsScreen(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
-                                    context.getSystemService(ClipboardManager::class.java)
-                                        ?.setPrimaryClip(ClipData.newPlainText(nuvioTitle, nuvioAddress))
+                                    // The address gives access to the list: Android 13 and later then hide it in the copy preview.
+                                    val clip = ClipData.newPlainText(nuvioTitle, nuvioAddress)
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+                                    }
+                                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
                                     // Android 13 and later confirm a copy themselves.
                                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                                         scope.launch { snackbar.showSnackbar(resources.getString(R.string.nuvio_copied)) }

@@ -273,7 +273,9 @@ fun TvPage(
             background.padding(start = 48.dp, top = 27.dp, end = 48.dp - TvLook.Gutter, bottom = 27.dp),
             horizontalArrangement = Arrangement.spacedBy(44.dp - TvLook.Gutter),
         ) {
-            Column(Modifier.width(TvLook.Side).fillMaxHeight()) {
+            // With larger text or a longer language the column can be taller than the screen: it
+            // scrolls to the focused button. The footer's page (Settings) is short and keeps it at the bottom.
+            Column(Modifier.width(TvLook.Side).fillMaxHeight().then(if (footer) Modifier else Modifier.verticalScroll(rememberScrollState()))) {
                 TvTitle(title)
                 Spacer(Modifier.height(24.dp))
                 side()

@@ -41,4 +41,11 @@ class SharedTextTest {
         assertEquals("", SharedText.titleFromPath("https://www.netflix.com/title/80100172"))
         assertEquals("Thuis", SharedText.titleFromPath("https://www.vtmgo.be/vtmgo/thuis/b0f3c1a2-1234-4abc-9def-123456789abc"))
     }
+
+    @Test
+    fun `a link written in capitals is a web link`() {
+        val link = SharedText.parse("HTTPS://www.Example.com/Show?id=1")!!
+        assertEquals("https://www.Example.com/Show?id=1", link.url)
+        assertEquals(true, DeepLinks.isWebLink(link.url))
+    }
 }

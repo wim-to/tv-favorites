@@ -2,13 +2,16 @@ package to.wim.tvfavorites.ui.phone
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
@@ -83,10 +87,15 @@ fun AddScreen(
     val scope = rememberCoroutineScope()
     var draft by remember(link) { mutableStateOf<Draft?>(null) }
     LaunchedEffect(link) {
-        draft = runCatching { app.details.fetch(link) }.getOrElse {
-            // Offline or a page that can't be read: the link alone, to fill in by hand.
-            to.wim.tvfavorites.logic.DraftBuilder.build(link, link.url, null)
-        }
+        draft =
+            try {
+                app.details.fetch(link)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Offline or a page that can't be read: the link alone, to fill in by hand.
+                to.wim.tvfavorites.logic.DraftBuilder.build(link, link.url, null)
+            }
     }
     DetailsForm(
         title = stringResource(R.string.add_title),
@@ -190,7 +199,8 @@ private fun DetailsForm(
     val app = context.app
     val scope = rememberCoroutineScope()
     // The form's own copy, filled once the details are known.
-    var form by rememberSaveable(draft != null, stateSaver = DraftSaver) { mutableStateOf(draft) }
+    // Not rebuilt when the details arrive again after the screen restarted: what was typed stays.
+    var form by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(draft) }
     if (form == null && draft != null) form = draft
     var refreshing by remember { mutableStateOf(false) }
     // A second tap while the screen closes must not save again.
@@ -230,8 +240,9 @@ private fun DetailsForm(
             Column(
                 Modifier
                     .readableWidth()
-                    .verticalScroll(rememberScrollState())
+                    // Before the scrolling: the list ends above the keyboard, so a field at the bottom scrolls into view.
                     .imePadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -264,7 +275,7 @@ private fun DetailsForm(
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.field_service)) },
                     supportingContent = { Text(ServiceCatalog.nameOf(current.serviceId)) },
-                    modifier = Modifier.clip(AppShapes.Item).selectable(selected = false, role = Role.Button) { choosingService = true },
+                    modifier = Modifier.clip(AppShapes.Item).clickable(role = Role.Button) { choosingService = true },
                 )
                 OutlinedTextField(
                     value = current.description,
@@ -289,7 +300,8 @@ private fun DetailsForm(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Wraps: in French or with large text the two buttons don't fit beside each other.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Button(
                         onClick = {
                             if (!saving) {
@@ -308,15 +320,25 @@ private fun DetailsForm(
                             refreshing = true
                             scope.launch {
                                 val link = SharedLink(current.url, current.title)
-                                val fresh = runCatching { app.details.fetch(link) }.getOrNull()
-                                if (fresh != null) {
+                                val fresh =
+                                    try {
+                                        app.details.fetch(link)
+                                    } catch (e: CancellationException) {
+                                        // The screen closed: no message about a lookup that didn't fail.
+                                        throw e
+                                    } catch (_: Exception) {
+                                        null
+                                    }
+                                // Onto the form as it is now: what was typed during the lookup stays.
+                                val now = form
+                                if (fresh != null && now != null) {
                                     form =
-                                        current.copy(
-                                            title = fresh.title.ifBlank { current.title },
-                                            description = fresh.description.ifBlank { current.description },
-                                            imageUrl = fresh.imageUrl.ifBlank { current.imageUrl },
+                                        now.copy(
+                                            title = fresh.title.ifBlank { now.title },
+                                            description = fresh.description.ifBlank { now.description },
+                                            imageUrl = fresh.imageUrl.ifBlank { now.imageUrl },
                                         )
-                                } else {
+                                } else if (fresh == null) {
                                     Toast.makeText(context, R.string.refresh_failed, Toast.LENGTH_SHORT).show()
                                 }
                                 refreshing = false
@@ -366,7 +388,7 @@ private fun ServiceChoiceDialog(
                         Modifier
                             .fillMaxWidth()
                             .selectable(selected = id == selected, role = Role.RadioButton) { onChoose(id) }
-                            .padding(vertical = 4.dp),
+                            .heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = id == selected, onClick = null)

@@ -52,6 +52,8 @@ import androidx.tv.material3.Text
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
@@ -260,7 +262,7 @@ fun TvServicesScreen() {
     val context = LocalContext.current
     val app = context.app
     val library by app.library.library.collectAsStateWithLifecycle()
-    val installed by produceState(emptyList<InstalledApp>()) { value = Launcher(context).installedApps() }
+    val installed by produceState(emptyList<InstalledApp>()) { value = withContext(Dispatchers.Default) { Launcher(context).installedApps() } }
     var editing by remember { mutableStateOf<String?>(null) }
     val inList = library?.favorites.orEmpty().map { it.serviceId }.distinct()
     val ids = (inList + ServiceCatalog.distinct.map { it.id }).distinct()

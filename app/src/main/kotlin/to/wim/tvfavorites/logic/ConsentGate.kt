@@ -81,13 +81,35 @@ object ConsentGate {
     /**
      * The link to keep for a favorite: the page's own declared link ([canonical]: its app or
      * og:url link) or the address after redirects ([final]), when they are on the same site as
-     * the shared link and not a consent wall; otherwise the shared link itself.
+     * the shared link and not a consent wall; otherwise the shared link itself. A page that says
+     * nothing about a show ([pageSaysNothing]) may be the sign-in or start page the site sent
+     * the visitor to: its address is then not taken either.
      */
-    fun chooseLink(shared: String, final: String, canonical: String): String {
+    fun chooseLink(shared: String, final: String, canonical: String, pageSaysNothing: Boolean = false): String {
         val site = siteOf(shared)
         return listOf(canonical, final)
+            .filterNot { pageSaysNothing && isDetour(it) }
             .map { SharedText.cleanUrl(it.trim()) }
             .firstOrNull { it.startsWith("https://") && !isGateUrl(it) && siteOf(it) == site }
             ?: shared
+    }
+
+    /** Path parts of sign-in pages, in the app's languages. */
+    private val signInWords =
+        setOf(
+            "login", "log-in", "signin", "sign-in", "signup", "sign-up", "register", "account", "auth", "sso", "oauth",
+            "aanmelden", "inloggen", "registreren", "anmelden", "einloggen", "connexion", "identification", "inscription",
+            "iniciar-sesion", "acceso", "accedi", "registrati",
+        )
+
+    /**
+     * True when [url] is where a site sends visitors instead of the show: its start page, a
+     * sign-in page, or a page that carries the way back in its address. Asked only for a page
+     * that says nothing about a show.
+     */
+    fun isDetour(url: String): Boolean {
+        val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return false
+        val parts = uri.rawPath.orEmpty().lowercase(Locale.ROOT).split('/').filter { it.isNotEmpty() }
+        return parts.isEmpty() || parts.any { it.substringBeforeLast('.') in signInWords } || returnUrl(url, url) != null
     }
 }

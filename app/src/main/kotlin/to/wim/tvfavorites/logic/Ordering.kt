@@ -10,6 +10,14 @@ data class ServiceGroup(
 )
 
 object Ordering {
+    /**
+     * [edited]'s title and description on the favorite as [current] has it now, or null when it
+     * was deleted meanwhile. The rest of [edited] may be old: the screen that edits only the text
+     * read it when it opened.
+     */
+    fun withText(current: List<Favorite>, edited: Favorite): Favorite? =
+        current.firstOrNull { it.id == edited.id }?.copy(title = edited.title, description = edited.description)
+
     /** The list in the user's order (oldest first when positions are equal). */
     fun sorted(items: List<Favorite>): List<Favorite> = items.sortedWith(compareBy<Favorite>({ it.position }, { it.addedAt }, { it.id }))
 

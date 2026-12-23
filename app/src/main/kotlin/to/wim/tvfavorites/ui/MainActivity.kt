@@ -36,6 +36,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             shared = sharedLink(intent)
             startedByShare = shared != null
+        } else {
+            // The Add page itself comes back with the other open pages (PhoneApp).
+            startedByShare = savedInstanceState.getBoolean(STARTED_BY_SHARE)
         }
         if (app.isTv) HomeChannels.schedule(this)
         setContent {
@@ -57,6 +60,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STARTED_BY_SHARE, startedByShare)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         sharedLink(intent)?.let {
@@ -67,8 +75,13 @@ class MainActivity : ComponentActivity() {
 
     private fun sharedLink(intent: Intent?): SharedLink? {
         if (intent?.action != Intent.ACTION_SEND) return null
-        val link = SharedText.parse(intent.getStringExtra(Intent.EXTRA_TEXT), intent.getStringExtra(Intent.EXTRA_SUBJECT))
+        // Styled text is not a String: getStringExtra would give nothing for it.
+        val link = SharedText.parse(intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(), intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString())
         if (link == null) Toast.makeText(this, R.string.share_no_link, Toast.LENGTH_LONG).show()
         return link
+    }
+
+    private companion object {
+        const val STARTED_BY_SHARE = "startedByShare"
     }
 }

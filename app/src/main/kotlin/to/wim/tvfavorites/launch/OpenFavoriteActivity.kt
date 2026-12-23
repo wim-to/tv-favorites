@@ -19,7 +19,8 @@ import to.wim.tvfavorites.logic.ServiceCatalog
 class OpenFavoriteActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val data = intent?.data
+        // "tvfavorites:x" has no parameters to ask for: asking would throw.
+        val data = intent?.data?.takeIf { it.isHierarchical }
         val url = data?.getQueryParameter("url")
         if (data?.scheme != "tvfavorites" || url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
             finish()
