@@ -26,3 +26,16 @@ updates:
         update-types: [minor, patch]
     commit-message:
       prefix: ci
+
+  # The Nuvio add-on's deploy tool (wrangler). The add-on itself uses no packages.
+  - package-ecosystem: npm
+    directory: /nuvio-addon
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps

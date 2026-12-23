@@ -37,8 +37,12 @@ against the app by `NuvioAddonTest`).
 node --test
 ```
 ```sh
-npx wrangler@4.160.0 dev
+npm ci --ignore-scripts
+npx wrangler dev
 ```
+The add-on itself uses no packages. `package.json` only names the deploy tool (wrangler), and
+`package-lock.json` records the exact version of everything that tool pulls in, so a deploy
+always runs the same code. Dependabot proposes updates.
 `wrangler dev` needs `FIREBASE_API_KEY` in `.dev.vars` (never commit it).
 
 ## Deploying

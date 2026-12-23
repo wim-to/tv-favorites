@@ -24,6 +24,13 @@ Newest first. Add an entry for every notable choice: what was decided, why, and 
   joins, a lock file for the add-on's deploy tool, and stricter rules. Each changes what users see
   or needs a hand-made deploy; they are proposals in `docs/audit/report.md`.
 
+## 2026-12-23: The add-on's deploy tool has a lock file
+The deploy ran `npx wrangler@4.160.0`: the tool was pinned, the ninety packages it pulls in were
+not, and that job holds the Cloudflare token. `nuvio-addon/package.json` now names wrangler as a
+development dependency and `package-lock.json` records every package with its checksum; the
+workflow installs with `npm ci --ignore-scripts` (no package may run code while installing) and
+turns wrangler's usage statistics off. The add-on's own code still uses no packages. Dependabot
+keeps the tool current.
 ## 2026-12-23: Delete all favorites, and a question before a phone's list goes to a TV
 - **Settings › Delete all favorites** (phone and TV) deletes every favorite the device knows, for
   every connected device, and the order of the rows. The app chosen per service stays: it is a
