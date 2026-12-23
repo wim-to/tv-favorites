@@ -25,7 +25,8 @@ jobs:
       # Tests and lint run here on main, on Dependabot's and on people's pull requests. A pull request
       # from a Claude session (branch claude/...) only builds: the session already ran them before
       # opening it, and they run again on main after the merge (docs/decisions.md, 2026-12-21).
-      RUN_CHECKS: ${{ github.event_name != 'pull_request' || !startsWith(github.head_ref, 'claude/') }}
+      # A pull request from a fork is always tested, whatever its branch is called.
+      RUN_CHECKS: ${{ github.event_name != 'pull_request' || !startsWith(github.head_ref, 'claude/') || github.event.pull_request.head.repo.full_name != github.repository }}
     timeout-minutes: 30
 
     steps:
