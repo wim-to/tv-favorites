@@ -46,7 +46,7 @@ answers, and what Android gives back after it restarts a screen.
 | R3-28 | Service choices in the Add form were 32 dp tall; Save and "Look up again" did not wrap; the TV's actions dialog had no limit on a long title; the service row was announced as "not selected" | Low | CONFIRMED | **FIXED** |
 | R3-29 | docs/design.md said nothing else is filled with the primary colour; the badge on a moving card is | Low | CONFIRMED | **FIXED** in the text |
 | R3-30 | A scanned code joins at once and copies the phone's own list into that household | Low | CONFIRMED | **FIXED** afterwards: the phone asks first (P2) |
-| R3-31 | The rules check only a favorite's title and link, and nothing in the settings documents | Low (the crash it allowed is R3-01) | CONFIRMED | **PROPOSAL** P4 |
+| R3-31 | The rules check only a favorite's title and link, and nothing in the settings documents | Low (the crash it allowed is R3-01) | CONFIRMED | **WON'T FIX** for now, see P4 |
 | R3-32 | Words such as "consent" or "/privacy" anywhere in an address mark a real show page as a cookie wall ("/films/le-consentement") | Low | CONFIRMED | **OPEN** |
 | R3-33 | The title hint from shared text breaks on an apostrophe ("J'ai trouvé …"); filler words such as "Watch" are cut from real titles ("Watch What Happens Live") | Low | CONFIRMED | **OPEN**: only used when the page gives no title |
 | R3-34 | A shared link loses its part after `#` (Plex's web links) | Low | CONFIRMED | **OPEN** |
@@ -72,9 +72,14 @@ answers, and what Android gives back after it restarts a screen.
   `package-lock.json` with `npm ci` closes it; it adds a development dependency to the repository.
   Also: the emulator workflow needs write access only for its last step, and the signing secrets
   could live in a GitHub environment limited to `main`.
-- **P4, stricter rules.** Type checks on every field of a favorite and a list of allowed fields
-  for the settings and member documents. The app no longer depends on it (R3-01), and the rules
-  are deployed by hand and untested here (TVF-15), so it waits for that.
+- **P4, stricter rules: looked at again and not recommended now.** Earlier versions of the app
+  stored more fields in a favorite (TMDB and TVmaze ids, last episode) and descriptions without a
+  limit. Rules that allow only today's fields or sizes would refuse every later change to such a
+  favorite, a reorder included, on phones and TVs that are already installed. Rules that only check
+  the kind of each field are safe but add little, now that the app reads every field without
+  trusting it (R3-01) and a member can delete the list anyway. Worth doing together with rules
+  tests in the repository (TVF-15), not as a hand-made deploy without them.
+- P3 (lock file for the deploy tool) was built right after this round, see `docs/decisions.md`.
 - TVF-06 (App Check) and TVF-15 (rules tests and deploy) are unchanged. New to weigh with them:
   the add-on's one identity is a member of every household that uses Nuvio, so its stored sign-in
   is a key to all of those lists. A read-only key per household would be the real answer; it needs
