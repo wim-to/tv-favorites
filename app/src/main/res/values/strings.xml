@@ -69,6 +69,13 @@
     <string name="pair_wrong_code">That isn’t a TV Favorites code</string>
     <string name="paired_title">Connected to TV</string>
     <string name="paired_summary">Your list is shared with your TV</string>
+    <string name="join_confirm_title">Add your favorites to this TV?</string>
+    <string name="join_confirm_body">The favorites on this phone are added to the TV’s list. Everyone connected to that TV can see and change them.</string>
+    <string name="join_confirm_action">Connect</string>
+    <string name="delete_all_title">Delete all favorites</string>
+    <string name="delete_all_confirm_title">Delete all favorites?</string>
+    <string name="delete_all_body_local">They are removed from this phone. This can’t be undone.</string>
+    <string name="delete_all_body_shared">They are removed from your TV and from every connected phone. This can’t be undone.</string>
     <string name="unpair_title">Disconnect from TV</string>
     <string name="unpair_body">Your list stays on this phone, and the TV keeps its copy.</string>
     <string name="unpair_action">Disconnect</string>

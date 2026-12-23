@@ -63,6 +63,29 @@ class LibraryRepositoryTest {
     fun stop() = scope.cancel()
 
     @Test
+    fun `deleting all favorites empties the shared list and its row order, and keeps the app choices`() =
+        test {
+            device.household.value = tv
+            val choice = ServiceOverride("app", "")
+            cloud.list(tv).value = Library(listOf(fav("a"), fav("b")), overrides = mapOf("x.org" to choice), groupOrder = listOf("x.org"))
+            val repository = repository()
+            assertEquals(listOf("a", "b"), repository.titles())
+            repository.deleteAll()
+            withTimeout(2_000) { cloud.list(tv).first { it.favorites.isEmpty() && it.groupOrder.isEmpty() } }
+            assertEquals(mapOf("x.org" to choice), cloud.list(tv).value.overrides)
+        }
+
+    @Test
+    fun `deleting all favorites on a phone that isn't connected empties its own list`() =
+        test {
+            local.add(listOf(fav("a"), fav("b")))
+            val repository = repository()
+            assertEquals(listOf("a", "b"), repository.titles())
+            repository.deleteAll()
+            withTimeout(2_000) { local.library.first { it.favorites.isEmpty() } }
+        }
+
+    @Test
     fun `disconnecting while the list can't be read keeps the connection and loses nothing`() =
         test {
             device.household.value = tv
@@ -361,6 +384,10 @@ class LibraryRepositoryTest {
 
                 override suspend fun delete(id: String) {
                     list.value = list.value.let { l -> l.copy(favorites = l.favorites.filterNot { it.id == id }) }
+                }
+
+                override suspend fun deleteAll(ids: List<String>) {
+                    list.value = list.value.let { l -> l.copy(favorites = l.favorites.filterNot { it.id in ids }) }
                 }
 
                 override suspend fun setOverride(serviceId: String, value: ServiceOverride) {

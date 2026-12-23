@@ -69,6 +69,13 @@
     <string name="pair_wrong_code">Ce n’est pas un code TV Favorites</string>
     <string name="paired_title">Connecté à la TV</string>
     <string name="paired_summary">Votre liste est partagée avec votre TV</string>
+    <string name="join_confirm_title">Ajouter vos favoris à cette TV ?</string>
+    <string name="join_confirm_body">Les favoris de ce téléphone sont ajoutés à la liste de la TV. Toutes les personnes connectées à cette TV peuvent les voir et les modifier.</string>
+    <string name="join_confirm_action">Connecter</string>
+    <string name="delete_all_title">Supprimer tous les favoris</string>
+    <string name="delete_all_confirm_title">Supprimer tous les favoris ?</string>
+    <string name="delete_all_body_local">Ils seront supprimés de ce téléphone. Cette action est irréversible.</string>
+    <string name="delete_all_body_shared">Ils seront supprimés de votre TV et de chaque téléphone connecté. Cette action est irréversible.</string>
     <string name="unpair_title">Déconnecter de la TV</string>
     <string name="unpair_body">Votre liste reste sur ce téléphone et la TV garde sa copie.</string>
     <string name="unpair_action">Déconnecter</string>

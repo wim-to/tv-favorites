@@ -24,6 +24,16 @@ Newest first. Add an entry for every notable choice: what was decided, why, and 
   joins, a lock file for the add-on's deploy tool, and stricter rules. Each changes what users see
   or needs a hand-made deploy; they are proposals in `docs/audit/report.md`.
 
+## 2026-12-23: Delete all favorites, and a question before a phone's list goes to a TV
+- **Settings › Delete all favorites** (phone and TV) deletes every favorite the device knows, for
+  every connected device, and the order of the rows. The app chosen per service stays: it is a
+  setting, not a favorite. It is how a shared list is removed from Firebase; the household's own
+  record (a random key) can't be deleted by the app, the rules forbid it on purpose.
+- **A phone with favorites of its own asks before it joins a TV** ("Add your favorites to this
+  TV?"). A scanned code used to join at once and copy the phone's list into that household, where
+  everyone with the code reads it. A phone with an empty list, or one that already shares a list
+  (it brings nothing along), still connects without a question.
+
 ## 2026-12-21: Sync never guesses: an unknown list is not an empty list
 
 From the second full audit (`docs/audit/`). Before, a list that couldn't be read could look empty;

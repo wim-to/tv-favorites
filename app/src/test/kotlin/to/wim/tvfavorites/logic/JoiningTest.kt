@@ -2,6 +2,7 @@ package to.wim.tvfavorites.logic
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import to.wim.tvfavorites.model.Favorite
 import to.wim.tvfavorites.model.Library
@@ -16,6 +17,13 @@ class JoiningTest {
             overrides = mapOf("netflix" to ServiceOverride(packageName = "tv.netflix")),
             groupOrder = listOf("netflix"),
         )
+
+    @Test
+    fun `only a phone with its own favorites is asked before it joins`() {
+        assertTrue(Joining.asksFirst(connected = false, ownFavorites = 2))
+        assertFalse(Joining.asksFirst(connected = false, ownFavorites = 0))
+        assertFalse(Joining.asksFirst(connected = true, ownFavorites = 2))
+    }
 
     @Test
     fun `a list shared with another TV is never brought along`() {

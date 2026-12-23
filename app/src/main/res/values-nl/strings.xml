@@ -69,6 +69,13 @@
     <string name="pair_wrong_code">Dat is geen TV Favorites-code</string>
     <string name="paired_title">Verbonden met tv</string>
     <string name="paired_summary">Je lijst wordt gedeeld met je tv</string>
+    <string name="join_confirm_title">Je favorieten aan deze tv toevoegen?</string>
+    <string name="join_confirm_body">De favorieten op deze telefoon komen in de lijst van de tv. Iedereen die met die tv verbonden is, kan ze zien en wijzigen.</string>
+    <string name="join_confirm_action">Verbinden</string>
+    <string name="delete_all_title">Alle favorieten verwijderen</string>
+    <string name="delete_all_confirm_title">Alle favorieten verwijderen?</string>
+    <string name="delete_all_body_local">Ze worden van deze telefoon verwijderd. Dit kun je niet ongedaan maken.</string>
+    <string name="delete_all_body_shared">Ze worden van je tv en van elke verbonden telefoon verwijderd. Dit kun je niet ongedaan maken.</string>
     <string name="unpair_title">Loskoppelen van tv</string>
     <string name="unpair_body">Je lijst blijft op deze telefoon en de tv houdt zijn kopie.</string>
     <string name="unpair_action">Loskoppelen</string>
