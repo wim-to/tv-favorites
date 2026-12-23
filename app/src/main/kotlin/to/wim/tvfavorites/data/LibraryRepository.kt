@@ -214,6 +214,16 @@ class LibraryRepository(
 
     fun delete(id: String) = launchChange { delete(id) }
 
+    /** Deletes every favorite in the list as this device knows it, for every device that shares it. */
+    fun deleteAll() {
+        val ids = current().map { it.id }
+        if (ids.isEmpty()) return
+        launchChange {
+            deleteAll(ids)
+            setGroupOrder(emptyList())
+        }
+    }
+
     fun move(from: Int, to: Int) {
         val changed = Ordering.move(current(), from, to)
         if (changed.isNotEmpty()) launchChange { updatePositions(changed) }

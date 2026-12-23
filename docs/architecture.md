@@ -108,6 +108,11 @@ set it names, and tags are found in one pass over the page (`PageMetadataParser.
 built to keep the parser busy costs no more than its size. A description is cut at 1,000
 characters; a picture is only ever an http(s) address.
 
+**Deleting everything** (`LibraryRepository.deleteAll`) removes the favorites this device knows
+and the order of the rows, in the list the device uses (its own, or the shared one for every
+device). **Before joining**, a phone that has favorites of its own asks first
+(`Joining.asksFirst`): joining copies them into the TV's list.
+
 What the shared list holds is read the same careful way (`FavoriteDocument`): every device with
 the code can write there, so a field of the wrong kind is read as empty, never as a crash, and the
 service id `all` (the key of the TV's row with everything) is read as `other`.

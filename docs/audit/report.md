@@ -45,7 +45,7 @@ answers, and what Android gives back after it restarts a screen.
 | R3-27 | The Nuvio address (it gives access to the list) was copied without marking it sensitive | Low | CONFIRMED | **FIXED** |
 | R3-28 | Service choices in the Add form were 32 dp tall; Save and "Look up again" did not wrap; the TV's actions dialog had no limit on a long title; the service row was announced as "not selected" | Low | CONFIRMED | **FIXED** |
 | R3-29 | docs/design.md said nothing else is filled with the primary colour; the badge on a moving card is | Low | CONFIRMED | **FIXED** in the text |
-| R3-30 | A scanned code joins at once and copies the phone's own list into that household | Low | CONFIRMED | **PROPOSAL** P2 |
+| R3-30 | A scanned code joins at once and copies the phone's own list into that household | Low | CONFIRMED | **FIXED** afterwards: the phone asks first (P2) |
 | R3-31 | The rules check only a favorite's title and link, and nothing in the settings documents | Low (the crash it allowed is R3-01) | CONFIRMED | **PROPOSAL** P4 |
 | R3-32 | Words such as "consent" or "/privacy" anywhere in an address mark a real show page as a cookie wall ("/films/le-consentement") | Low | CONFIRMED | **OPEN** |
 | R3-33 | The title hint from shared text breaks on an apostrophe ("J'ai trouvé …"); filler words such as "Watch" are cut from real titles ("Watch What Happens Live") | Low | CONFIRMED | **OPEN**: only used when the page gives no title |
@@ -59,6 +59,8 @@ answers, and what Android gives back after it restarts a screen.
 
 ## Proposals
 
+- P1 and P2 were built right after this round (Settings › Delete all favorites; a question before
+  a phone's own favorites go to a TV), see `docs/decisions.md`.
 - **P1, delete the shared list from the app.** Disconnecting removes only the device; the list
   stays in Firebase for good, and the rules never let a household be deleted. A "Delete shared
   list" action would remove the favorites, the settings and the device's own record. It changes

@@ -29,6 +29,8 @@ interface LibraryStore {
 
     suspend fun delete(id: String)
 
+    suspend fun deleteAll(ids: List<String>)
+
     suspend fun setOverride(serviceId: String, value: ServiceOverride)
 
     suspend fun setGroupOrder(order: List<String>)
@@ -87,6 +89,11 @@ class LocalLibraryStore(private val file: File) : LibraryStore {
     }
 
     override suspend fun delete(id: String) = change { lib -> lib.copy(favorites = lib.favorites.filterNot { it.id == id }) }
+
+    override suspend fun deleteAll(ids: List<String>) {
+        val gone = ids.toSet()
+        change { lib -> lib.copy(favorites = lib.favorites.filterNot { it.id in gone }) }
+    }
 
     override suspend fun setOverride(serviceId: String, value: ServiceOverride) =
         change { lib ->

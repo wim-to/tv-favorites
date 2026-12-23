@@ -16,6 +16,12 @@ data class CarryOver(
 
 object Joining {
     /**
+     * Whether to ask before joining: only a phone that isn't sharing a list yet copies its own
+     * favorites into the TV's list, where everyone with that TV's code can read them.
+     */
+    fun asksFirst(connected: Boolean, ownFavorites: Int): Boolean = !connected && ownFavorites > 0
+
+    /**
      * What to add to [theirs] (the list of the TV being joined). Only a list that was on this
      * phone alone ([ownList], null when the phone was sharing another TV's list) is brought along:
      * a list shared with another TV belongs to that TV's household and never moves into this one.

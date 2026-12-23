@@ -38,6 +38,8 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
+import to.wim.tvfavorites.logic.Household
+import to.wim.tvfavorites.logic.Joining
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
 import to.wim.tvfavorites.data.DeviceState
@@ -75,11 +77,23 @@ fun SettingsScreen(
     val connection by app.library.connection.collectAsStateWithLifecycle()
     val library by app.library.library.collectAsStateWithLifecycle()
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
+    // The scanned code, kept while the phone asks whether its own favorites may go to that TV.
+    var scanned by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     val groupCount = library?.favorites.orEmpty().map { it.serviceId }.distinct().size
     val customServices = ServiceSummary.customCount(library?.overrides.orEmpty())
     val version = rememberAppVersion()
+
+    suspend fun connect(household: Household) {
+        busy = true
+        val error = runCatching { app.library.join(household) }.exceptionOrNull()
+        busy = false
+        snackbar.showSnackbar(
+            resources.getString(if (error == null) R.string.pair_done else pairText(error)),
+        )
+    }
 
     fun scan() {
         val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
@@ -99,12 +113,11 @@ fun SettingsScreen(
                 snackbar.showSnackbar(resources.getString(R.string.pair_wrong_code))
                 return@launch
             }
-            busy = true
-            val error = runCatching { app.library.join(household) }.exceptionOrNull()
-            busy = false
-            snackbar.showSnackbar(
-                resources.getString(if (error == null) R.string.pair_done else pairText(error)),
-            )
+            if (Joining.asksFirst(connected = connection is Connection.Shared, ownFavorites = library?.favorites.orEmpty().size)) {
+                scanned = raw
+            } else {
+                connect(household)
+            }
         }
     }
 
@@ -209,6 +222,12 @@ fun SettingsScreen(
                     icon = painterResource(R.drawable.ic_apps),
                     trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
                 )
+                SettingItem(
+                    title = stringResource(R.string.delete_all_title),
+                    summary = null,
+                    onClick = { confirmDeleteAll = true },
+                    enabled = !busy && library?.favorites.orEmpty().isNotEmpty(),
+                )
             }
         }
         item {
@@ -229,6 +248,36 @@ fun SettingsScreen(
         item {
             SettingsFooter(stringResource(R.string.footer, stringResource(R.string.app_name), version))
         }
+    }
+
+    scanned?.let { code ->
+        AlertDialog(
+            onDismissRequest = { scanned = null },
+            title = { Text(stringResource(R.string.join_confirm_title)) },
+            text = { Text(stringResource(R.string.join_confirm_body)) },
+            confirmButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    scanned = null
+                    Pairing.parse(code)?.let { scope.launch { connect(it) } }
+                }) { Text(stringResource(R.string.join_confirm_action)) }
+            },
+            dismissButton = { TextButton(onClick = { scanned = null }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
+    if (confirmDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteAll = false },
+            title = { Text(stringResource(R.string.delete_all_confirm_title)) },
+            text = { Text(stringResource(if (connection is Connection.Shared) R.string.delete_all_body_shared else R.string.delete_all_body_local)) },
+            confirmButton = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    confirmDeleteAll = false
+                    app.library.deleteAll()
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteAll = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
 
     if (confirmLeave) {

@@ -53,11 +53,12 @@ phones.
 ## Removing your data
 
 - On a phone that isn't paired: uninstall the app. The list was only on the phone.
-- A shared list: delete the favorites in the app first; that removes them from Firebase.
+- A shared list: Settings › Delete all favorites (on the phone or the TV) removes every favorite
+  from Firebase, for all connected devices. Deleting favorites one by one does the same.
   Disconnecting a phone (Settings › Disconnect from TV) or uninstalling the app on the phone or
   the TV does not: the list stays in Firebase for the other devices, and stays there when no
   device uses it anymore.
-- What is left of an emptied household (its key, the per-service settings and the anonymous
+- What is left of an emptied household (its key, the choice of app per service and the anonymous
   sign-ins of its devices) can be removed by the developer on request. Don't post the pairing code
   or the Nuvio address in the request: they give access to the list.
 

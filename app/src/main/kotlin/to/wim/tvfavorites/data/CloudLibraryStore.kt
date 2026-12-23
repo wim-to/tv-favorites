@@ -143,6 +143,14 @@ class CloudLibraryStore(
         favorites.document(id).delete().await()
     }
 
+    override suspend fun deleteAll(ids: List<String>) {
+        ids.chunked(400).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { batch.delete(favorites.document(it)) }
+            batch.commit().await()
+        }
+    }
+
     override suspend fun setOverride(serviceId: String, value: ServiceOverride) {
         val entry: Any = if (value.isEmpty) FieldValue.delete() else mapOf("packageName" to value.packageName, "linkTemplate" to value.linkTemplate)
         services.set(mapOf(serviceId to entry), SetOptions.merge()).await()

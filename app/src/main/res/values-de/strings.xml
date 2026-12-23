@@ -69,6 +69,13 @@
     <string name="pair_wrong_code">Das ist kein TV-Favorites-Code</string>
     <string name="paired_title">Mit Fernseher verbunden</string>
     <string name="paired_summary">Deine Liste wird mit deinem Fernseher geteilt</string>
+    <string name="join_confirm_title">Deine Favoriten zu diesem Fernseher hinzufügen?</string>
+    <string name="join_confirm_body">Die Favoriten auf diesem Handy kommen in die Liste des Fernsehers. Alle, die mit diesem Fernseher verbunden sind, können sie sehen und ändern.</string>
+    <string name="join_confirm_action">Verbinden</string>
+    <string name="delete_all_title">Alle Favoriten löschen</string>
+    <string name="delete_all_confirm_title">Alle Favoriten löschen?</string>
+    <string name="delete_all_body_local">Sie werden von diesem Handy entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="delete_all_body_shared">Sie werden von deinem Fernseher und von jedem verbundenen Handy entfernt. Das lässt sich nicht rückgängig machen.</string>
     <string name="unpair_title">Vom Fernseher trennen</string>
     <string name="unpair_body">Deine Liste bleibt auf diesem Handy, der Fernseher behält seine Kopie.</string>
     <string name="unpair_action">Trennen</string>

@@ -170,6 +170,19 @@ fun TvSettingsScreen(
     val canPair = connection !is Connection.Unavailable
     val canOrder = groupCount > 1
     val customServices = ServiceSummary.customCount(library?.overrides.orEmpty())
+    var confirmDeleteAll by remember { mutableStateOf(false) }
+    if (confirmDeleteAll) {
+        TvConfirmDialog(
+            title = stringResource(R.string.delete_all_confirm_title),
+            body = stringResource(R.string.delete_all_body_shared),
+            confirm = stringResource(R.string.action_delete),
+            onDismiss = { confirmDeleteAll = false },
+            onConfirm = {
+                confirmDeleteAll = false
+                app.library.deleteAll()
+            },
+        )
+    }
     TvPage(
         title = stringResource(R.string.settings_title),
         footer = true,
@@ -208,11 +221,18 @@ fun TvSettingsScreen(
                 modifier = if (!canPair && !canOrder) Modifier.focusRequester(first) else Modifier,
             )
             TvTile(
-                position = TilePosition.Last,
+                position = TilePosition.Middle,
                 title = stringResource(R.string.tv_rows_title),
                 icon = R.drawable.ic_view_agenda,
                 end = TileEnd.Chevron,
                 onClick = onRows,
+            )
+            TvTile(
+                position = TilePosition.Last,
+                title = stringResource(R.string.delete_all_title),
+                icon = R.drawable.ic_delete,
+                enabled = library?.favorites.orEmpty().isNotEmpty(),
+                onClick = { confirmDeleteAll = true },
             )
         }
         if (connection is Connection.Shared) {
