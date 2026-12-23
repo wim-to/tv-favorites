@@ -80,6 +80,8 @@ Now:
 - A pull request from a Claude session (branch `claude/…`) only builds: the debug APK to try on the phone and the release build that catches R8 problems.
 - Tests and lint still run on every push to `main` (the check after a merge, which also catches two
   pull requests that only break together), on Dependabot's pull requests and on anyone else's.
+  Since 2026-12-23 also on every pull request from a fork: a branch named `claude/…` there is no
+  proof that anyone ran the tests.
 - The release workflow no longer runs them. It refuses to publish unless CI passed on that commit
   of `main`, and waits up to 20 minutes while that run is still busy.
 
