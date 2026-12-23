@@ -15,14 +15,16 @@ object DraftBuilder {
      * picture first, then the title in the shared text, then the link's path.
      */
     fun build(link: SharedLink, finalUrl: String, page: PageMetadata?): Draft {
-        // Never a consent wall's address: the page's own link or the shared one.
-        val url = ConsentGate.chooseLink(link.url, finalUrl.ifBlank { link.url }, page?.canonicalUrl.orEmpty())
-        val service = ServiceCatalog.match(url) ?: ServiceCatalog.match(link.url)
-        val serviceId = service?.id ?: ServiceCatalog.serviceIdFor(url)
-        val serviceName = service?.name ?: ServiceCatalog.nameOf(serviceId)
+        val sharedService = ServiceCatalog.match(link.url)
+        val sharedName = sharedService?.name ?: ServiceCatalog.nameOf(ServiceCatalog.serviceIdFor(link.url))
         // A page whose title is only the site's name (a sign-in wall or a landing page) has the
         // site's general description and picture too: those say nothing about the show.
-        val usefulPage = page?.takeUnless { Titles.isGeneric(Titles.clean(it.title, serviceName, it.siteName), serviceName, it.siteName) }
+        val usefulPage = page?.takeUnless { Titles.isGeneric(Titles.clean(it.title, sharedName, it.siteName), sharedName, it.siteName) }
+        // Never a consent wall's or a sign-in page's address: the page's own link or the shared one.
+        val url = ConsentGate.chooseLink(link.url, finalUrl.ifBlank { link.url }, page?.canonicalUrl.orEmpty(), pageSaysNothing = page != null && usefulPage == null)
+        val service = ServiceCatalog.match(url) ?: sharedService
+        val serviceId = service?.id ?: ServiceCatalog.serviceIdFor(url)
+        val serviceName = service?.name ?: ServiceCatalog.nameOf(serviceId)
         return Draft(
             url = url,
             serviceId = serviceId,

@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import to.wim.tvfavorites.logic.DeepLinks
 import to.wim.tvfavorites.logic.InstalledApp
 import to.wim.tvfavorites.logic.LaunchAttempt
@@ -48,7 +50,11 @@ class Launcher(private val context: Context) {
             LaunchResult.NoApp
         }
 
-    fun open(url: String, serviceId: String, override: ServiceOverride?): LaunchResult {
+    /** Off the main thread: finding the app asks Android for every installed app and its name. */
+    suspend fun open(url: String, serviceId: String, override: ServiceOverride?): LaunchResult =
+        withContext(Dispatchers.Default) { openNow(url, serviceId, override) }
+
+    private fun openNow(url: String, serviceId: String, override: ServiceOverride?): LaunchResult {
         // The list is shared, so a link in it may have been written by another device.
         if (!DeepLinks.isWebLink(url)) return LaunchResult.NoApp
         val app = appFor(serviceId, override)

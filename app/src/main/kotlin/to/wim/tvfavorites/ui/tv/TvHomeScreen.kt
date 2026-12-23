@@ -59,12 +59,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.view.ViewConfiguration
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Card
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
@@ -99,9 +102,13 @@ fun TvHomeScreen(
 
     fun requester(key: String) = focus.getOrPut(key) { FocusRequester() }
 
+    val scope = rememberCoroutineScope()
+
     fun open(item: Favorite) {
-        val result = Launcher(context).open(item.url, item.serviceId, library?.overrides?.get(item.serviceId))
-        OpenFavoriteActivity.showResult(context, result, ServiceCatalog.nameOf(item.serviceId))
+        scope.launch {
+            val result = Launcher(context).open(item.url, item.serviceId, library?.overrides?.get(item.serviceId))
+            OpenFavoriteActivity.showResult(context, result, ServiceCatalog.nameOf(item.serviceId))
+        }
     }
 
     val items = library?.favorites
@@ -243,8 +250,9 @@ fun TvHomeScreen(
         )
     }
     editing?.let { item ->
-        TvEditDialog(item = item, onDismiss = { editing = null }, onSave = {
-            app.library.update(it)
+        TvEditDialog(item = item, onDismiss = { editing = null }, onSave = { edited ->
+            // Onto the favorite as it is now: its link or picture may have changed on the phone meanwhile.
+            Ordering.withText(library?.favorites.orEmpty(), edited)?.let(app.library::update)
             editing = null
         })
     }
@@ -301,6 +309,8 @@ private fun TvFavoriteCard(
                         }
                         true
                     }.onFocusChanged { if (!it.isFocused) press.reset() }
+                    // A card with a picture shows no text of its own.
+                    .semantics { contentDescription = item.title }
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f),
         ) {

@@ -95,4 +95,11 @@ class ChannelPlanTest {
         assertEquals(null, ChannelPlan.listForHome(emptyList<Favorite>(), problem = SyncProblem.Offline))
         assertEquals(null, ChannelPlan.listForHome<List<Favorite>>(null, problem = null))
     }
+
+    @Test
+    fun `every row has its own key`() {
+        val odd = items + Favorite(id = "3", title = "Odd", url = "https://all/show", serviceId = ServiceCatalog.serviceIdFor("https://all/show"))
+        val keys = ChannelPlan.plan(odd, "All").map { it.key }
+        assertEquals(keys.distinct(), keys)
+    }
 }

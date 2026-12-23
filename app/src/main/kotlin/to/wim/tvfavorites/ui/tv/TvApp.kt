@@ -21,6 +21,7 @@ import to.wim.tvfavorites.logic.TvRoute
 import to.wim.tvfavorites.tv.HomeChannels
 import to.wim.tvfavorites.ui.theme.AppTheme
 import to.wim.tvfavorites.data.ThemeMode
+import to.wim.tvfavorites.logic.ChannelPlan
 
 /**
  * The TV app: works on its own once set up. It keeps the shared list and the home screen rows
@@ -43,11 +44,11 @@ fun TvApp() {
         }
     }
     // Home screen rows follow every change of the list.
-    LaunchedEffect(library) {
-        val lib = library ?: return@LaunchedEffect
+    val problem by app.library.problem.collectAsStateWithLifecycle()
+    LaunchedEffect(library, problem) {
         // Not while the list can't be read: what is shown then may be empty or old, and syncing
-        // it would remove rows the user approved.
-        if (app.library.problem.value != null) return@LaunchedEffect
+        // it would remove rows the user approved. Once it can be read again, the rows catch up.
+        val lib = ChannelPlan.listForHome(library, problem) ?: return@LaunchedEffect
         HomeChannels(context).sync(lib.favorites, lib.groupOrder)
     }
 

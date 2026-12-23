@@ -17,39 +17,53 @@ data class PageMetadata(
 )
 
 object PageMetadataParser {
-    private val metaTag = Regex("""<meta\b[^>]*>""", setOf(RegexOption.IGNORE_CASE))
     private val attribute = Regex("""([a-zA-Z:_-]+)\s*=\s*("([^"]*)"|'([^']*)')""")
-    private val canonicalLink = Regex("""<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-    private val titleTag = Regex("""<title[^>]*>([\s\S]*?)</title>""", RegexOption.IGNORE_CASE)
+    private val titleOpen = Regex("""<title[^>]{0,200}>""", RegexOption.IGNORE_CASE)
+
+    /** The part of a page that is read: preview tags are in its head. Keeps a huge or hostile page quick. */
+    const val MAX_PAGE_CHARS = 400_000
+
+    /** The longest description kept; a preview is a few sentences. */
+    const val MAX_DESCRIPTION = 1000
+
+    private val metaCharset = Regex("""<meta[^>]{0,200}charset\s*=\s*["']?([A-Za-z0-9_.:-]{2,40})""", RegexOption.IGNORE_CASE)
+
+    /**
+     * How a page's bytes are written: as the server says ([header]), else as the page itself says
+     * near its start, else UTF-8. An unknown name is UTF-8 too.
+     */
+    fun charsetOf(header: String?, bytes: ByteArray): java.nio.charset.Charset {
+        val start = String(bytes, 0, minOf(bytes.size, 4096), Charsets.ISO_8859_1)
+        val name = header ?: metaCharset.find(start)?.groupValues?.get(1)
+        return name?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
+    }
 
     /** Reads the page's own description of itself. Relative image links are made absolute with [pageUrl]. */
-    fun parse(html: String, pageUrl: String): PageMetadata {
+    fun parse(page: String, pageUrl: String): PageMetadata {
+        val html = page.take(MAX_PAGE_CHARS)
         val head = html.substringBefore("</head>", html)
         val meta = mutableMapOf<String, String>()
-        for (tag in metaTag.findAll(head)) {
-            val attrs =
-                attribute.findAll(tag.value).associate { m ->
-                    m.groupValues[1].lowercase(Locale.ROOT) to (m.groups[3]?.value ?: m.groups[4]?.value.orEmpty())
-                }
+        for (attrs in tags(head, "meta")) {
             val key = (attrs["property"] ?: attrs["name"] ?: attrs["itemprop"])?.lowercase(Locale.ROOT) ?: continue
             val content = attrs["content"] ?: continue
             if (content.isNotBlank()) meta.putIfAbsent(key, decodeEntities(content).trim())
         }
         val title =
             meta["og:title"] ?: meta["twitter:title"] ?: meta["title"]
-                ?: titleTag.find(head)?.groupValues?.get(1)?.let { decodeEntities(it).trim() }
+                ?: between(head, titleOpen, "</title>").firstOrNull()?.let { decodeEntities(it).trim() }
                 ?: ""
+        val canonical = tags(head, "link").firstOrNull { it["rel"].equals("canonical", ignoreCase = true) }?.get("href")?.takeIf { it.isNotBlank() }
         val description = meta["og:description"] ?: meta["twitter:description"] ?: meta["description"] ?: ""
         // Landscape first (the cards and home screen tiles are 16:9), else whatever picture there is.
         val pictures = pictures(head, html, pageUrl)
         val image = pictures.firstOrNull { it.portrait == false } ?: pictures.firstOrNull { it.portrait == null } ?: pictures.firstOrNull()
         return PageMetadata(
             title = title.collapseSpaces(),
-            description = description.collapseSpaces(),
+            description = description.collapseSpaces().take(MAX_DESCRIPTION).trimEnd(),
             imageUrl = image?.url.orEmpty(),
             siteName = meta["og:site_name"].orEmpty(),
             canonicalUrl =
-                listOfNotNull(meta["al:android:url"], meta["al:web:url"], meta["og:url"], canonicalLink.find(head)?.groupValues?.get(1))
+                listOfNotNull(meta["al:android:url"], meta["al:web:url"], meta["og:url"], canonical)
                     .map { absolute(decodeEntities(it), pageUrl) }
                     .firstOrNull { it.startsWith("https://") }
                     .orEmpty(),
@@ -59,8 +73,45 @@ object PageMetadataParser {
     /** A picture the page offers; [portrait] is null when its size isn't given. */
     private data class Picture(val url: String, val portrait: Boolean?)
 
-    private val jsonLd = Regex("""<script[^>]*type=["']application/ld\+json["'][^>]*>([\s\S]*?)</script>""", RegexOption.IGNORE_CASE)
-    private val jsonImage = Regex(""""(?:image|thumbnailUrl|contentUrl)"\s*:\s*(?:\[\s*)?(?:\{[^}]*?"url"\s*:\s*)?"([^"]+)"""")
+    private val jsonLdOpen = Regex("""<script[^>]{0,500}type=["']application/ld\+json["'][^>]{0,500}>""", RegexOption.IGNORE_CASE)
+    private val jsonImage = Regex(""""(?:image|thumbnailUrl|contentUrl)"\s*:\s*(?:\[\s*)?(?:\{[^}]{0,2000}?"url"\s*:\s*)?"([^"]{1,2000})"""")
+
+    /**
+     * The attributes of every `<name …>` tag in [text], names in lower case. Each character is
+     * looked at once, however many tags are opened and never closed.
+     */
+    private fun tags(text: String, name: String): Sequence<Map<String, String>> =
+        sequence {
+            var from = 0
+            while (true) {
+                val start = text.indexOf("<$name", from, ignoreCase = true)
+                if (start < 0) break
+                val end = text.indexOf('>', start)
+                if (end < 0) break
+                from = end + 1
+                val inside = text.substring(start + name.length + 1, end)
+                // "<meta …>", not "<metadata>".
+                if (inside.firstOrNull()?.isLetterOrDigit() == true) continue
+                yield(
+                    attribute.findAll(inside).associate { m ->
+                        m.groupValues[1].lowercase(Locale.ROOT) to (m.groups[3]?.value ?: m.groups[4]?.value.orEmpty())
+                    },
+                )
+            }
+        }
+
+    /** What stands between each [open] tag and the [close] after it. Stops at an opening tag that is never closed. */
+    private fun between(text: String, open: Regex, close: String): Sequence<String> =
+        sequence {
+            var from = 0
+            while (true) {
+                val start = open.find(text, from) ?: break
+                val end = text.indexOf(close, start.range.last + 1, ignoreCase = true)
+                if (end < 0) break
+                yield(text.substring(start.range.last + 1, end))
+                from = end + close.length
+            }
+        }
 
     /**
      * Every picture in the page's preview tags (each og:image with the width and height after
@@ -80,11 +131,7 @@ object PageMetadataParser {
             width = null
             height = null
         }
-        for (tag in metaTag.findAll(head)) {
-            val attrs =
-                attribute.findAll(tag.value).associate { m ->
-                    m.groupValues[1].lowercase(Locale.ROOT) to (m.groups[3]?.value ?: m.groups[4]?.value.orEmpty())
-                }
+        for (attrs in tags(head, "meta")) {
             val key = (attrs["property"] ?: attrs["name"] ?: attrs["itemprop"])?.lowercase(Locale.ROOT) ?: continue
             val content = attrs["content"]?.let(::decodeEntities)?.trim().orEmpty()
             if (content.isEmpty()) continue
@@ -102,13 +149,13 @@ object PageMetadataParser {
             }
         }
         flush()
-        for (block in jsonLd.findAll(html)) {
-            jsonImage.findAll(block.groupValues[1]).forEach { m ->
-                val url = absolute(m.groupValues[1].replace("\\/", "/"), pageUrl)
-                if (url.startsWith("http")) found += Picture(url, null)
+        for (block in between(html, jsonLdOpen, "</script>")) {
+            jsonImage.findAll(block).forEach { m ->
+                found += Picture(absolute(m.groupValues[1].replace("\\/", "/"), pageUrl), null)
             }
         }
-        return found.distinctBy { it.url }
+        // Only pictures on the web: never a file or another app's data on the device.
+        return found.filter { DeepLinks.isWebLink(it.url) && it.url.length <= FavoriteLimits.LINK }.distinctBy { it.url }
     }
 
     private fun absolute(link: String, base: String): String {
@@ -159,7 +206,7 @@ object Titles {
         for (separator in listOf(" | ", " - ", " – ", " — ", " · ", " :: ")) {
             val parts = t.split(separator)
             if (parts.size > 1) {
-                val kept = parts.filterNot { part -> names.any { part.contains(it, ignoreCase = true) } }
+                val kept = parts.filterNot { part -> names.any { hasWords(part, it) } }
                 t = (kept.ifEmpty { parts.take(1) }).joinToString(separator)
             }
         }
@@ -176,6 +223,12 @@ object Titles {
         prefixes.firstOrNull { t.startsWith(it, ignoreCase = true) }?.let { t = t.drop(it.length) }
         t = t.trim().trim('"', '“', '”', '\'', '‘', '’').trim()
         return t
+    }
+
+    /** True when [name]'s words stand in [part] as whole words: "ARTE" is in "ARTE Concert", not in "Carte blanche". */
+    private fun hasWords(part: String, name: String): Boolean {
+        val words = normalize(name)
+        return words.isNotEmpty() && " ${normalize(part)} ".contains(" $words ")
     }
 
     /** True when [title] says nothing about the show (the page title is just the site's name). */

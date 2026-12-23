@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.suspendCancellableCoroutine
+import to.wim.tvfavorites.logic.FavoriteDocument
 import to.wim.tvfavorites.logic.Household
 import to.wim.tvfavorites.logic.Membership
 import to.wim.tvfavorites.logic.SyncProblem
@@ -163,21 +164,7 @@ class CloudLibraryStore(
     companion object {
         private fun toOrder(doc: DocumentSnapshot?): List<String> = (doc?.get("order") as? List<*>)?.filterIsInstance<String>().orEmpty()
 
-        fun toFavorite(doc: DocumentSnapshot): Favorite? {
-            val title = doc.getString("title") ?: return null
-            val url = doc.getString("url") ?: return null
-            return Favorite(
-                id = doc.id,
-                title = title,
-                url = url,
-                serviceId = doc.getString("serviceId").orEmpty().ifEmpty { "other" },
-                description = doc.getString("description").orEmpty(),
-                // Favorites saved by 0.1.x may only have a (TMDB) poster.
-                imageUrl = doc.getString("imageUrl").orEmpty().ifEmpty { doc.getString("posterUrl").orEmpty() },
-                position = doc.getLong("position") ?: 0,
-                addedAt = doc.getLong("addedAt") ?: 0,
-            )
-        }
+        fun toFavorite(doc: DocumentSnapshot): Favorite? = FavoriteDocument.read(doc.id, doc.data.orEmpty())
 
         fun fromFavorite(f: Favorite): Map<String, Any> =
             mapOf(

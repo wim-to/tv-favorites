@@ -81,8 +81,13 @@ export class HouseholdReader {
       headers: { authorization: `Bearer ${(await this.session()).value}`, "content-type": "application/json" },
       body: JSON.stringify({ fields: { key: { stringValue: joinKey } } }),
     });
-    // Already a member: fine. A wrong key or an unknown household: the rules refuse.
-    if (response.status === 409) return;
+    // Already a member (another request joined in between): the key was not checked by this
+    // answer, so it is compared with the one that was joined with, as on every other request.
+    if (response.status === 409) {
+      const joinedWith = await this.joinedWith(householdId);
+      if (joinedWith === null || !sameText(joinedWith, joinKey)) throw new AccessDenied("Wrong household or key");
+      return;
+    }
     if (response.status === 403 || response.status === 404) throw new AccessDenied("Wrong household or key");
     if (!response.ok) throw new Error(`Joining failed: ${response.status}`);
   }

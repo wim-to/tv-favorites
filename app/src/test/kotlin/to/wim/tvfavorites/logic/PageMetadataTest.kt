@@ -56,4 +56,49 @@ class PageMetadataTest {
     fun `a character code that doesn't exist stays as it is`() {
         assertEquals("A &#x110000; &#99999999; é", PageMetadataParser.decodeEntities("A &#x110000; &#99999999; &#233;"))
     }
+
+    @Test
+    fun `a site name inside another word isn't taken for the site's name`() {
+        assertEquals("Carte blanche", Titles.clean("Carte blanche | ARTE", "Arte"))
+        assertEquals("De Mol", Titles.clean("De Mol - VRT MAX", "VRT MAX"))
+        assertEquals("Dark", Titles.clean("Dark | Netflix Official Site", "Netflix"))
+    }
+
+    @Test
+    fun `a very long description is shortened and a picture is only ever a web address`() {
+        val long = "a".repeat(100_000)
+        val page = PageMetadataParser.parse("""<head><meta property="og:description" content="$long"><meta property="og:image" content="file:///sdcard/1.jpg"><meta property="og:image" content="https://i/1.jpg"></head>""", "https://x.org/a")
+        assertEquals(PageMetadataParser.MAX_DESCRIPTION, page.description.length)
+        assertEquals("https://i/1.jpg", page.imageUrl)
+        val data = PageMetadataParser.parse("""<head><meta property="og:image" content="data:image/png;base64,${"A".repeat(5000)}"></head>""", "https://x.org/a")
+        assertEquals("", data.imageUrl)
+    }
+
+    @Test
+    fun `a page made to keep the phone busy is read quickly`() {
+        for (opener in listOf("<script type='application/ld+json'>", "<title ", "<meta ", "<link rel='canonical' ")) {
+            val started = System.nanoTime()
+            PageMetadataParser.parse(opener.repeat(1_500_000 / opener.length), "https://x.org/a")
+            val seconds = (System.nanoTime() - started) / 1e9
+            assertTrue("$opener took $seconds s", seconds < 5)
+        }
+    }
+
+    @Test
+    fun `schema data and the title tag are still read`() {
+        val html = """<head><title lang="nl">De Mol</title><script type="application/ld+json">{"image":"https:\/\/i\/mol.jpg"}</script></head>"""
+        val page = PageMetadataParser.parse(html, "https://x.org/a")
+        assertEquals("De Mol", page.title)
+        assertEquals("https://i/mol.jpg", page.imageUrl)
+    }
+
+    @Test
+    fun `a page is read in the character set it says it uses`() {
+        val latin = """<head><meta charset="iso-8859-1"><title>Café</title></head>""".toByteArray(Charsets.ISO_8859_1)
+        assertEquals(Charsets.ISO_8859_1, PageMetadataParser.charsetOf(null, latin))
+        assertEquals("Café", PageMetadataParser.parse(String(latin, PageMetadataParser.charsetOf(null, latin)), "https://x.org/a").title)
+        assertEquals(charset("windows-1252"), PageMetadataParser.charsetOf("windows-1252", latin))
+        assertEquals(Charsets.UTF_8, PageMetadataParser.charsetOf(null, "<head><title>Café</title></head>".toByteArray()))
+        assertEquals(Charsets.UTF_8, PageMetadataParser.charsetOf("no-such-set", latin))
+    }
 }

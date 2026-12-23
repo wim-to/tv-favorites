@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-11-15 (TVmaze and air dates removed)_
+_Last updated: 2026-12-23 (when the list goes to Firebase, how pages are read, and what removing leaves behind, described as the app does it)_
 
 TV Favorites keeps a list of shows and movies you saved, on your phone and the TV it is paired
 with. It has no account, no analytics, no advertising and no crash reporting.
@@ -10,8 +10,9 @@ with. It has no account, no analytics, no advertising and no crash reporting.
 - **Your favorites** (title, description, picture links, the link you shared, the streaming
   service), **per-service settings** (which TV app opens a service, a link
   pattern) and **the order of the services**:
-  - before pairing: in a file on your phone only;
-  - once a phone and a TV are paired: in Google Firebase (Cloud Firestore, region `europe-west1`,
+  - on a phone that isn't paired: in a file on the phone only;
+  - on a TV, from its first start (so its pairing code is ready), and on a phone once it is paired
+    with a TV: in Google Firebase (Cloud Firestore, region `europe-west1`,
     Belgium), in a "household" that only the paired devices can read or change. Each device signs
     in to Firebase anonymously; no name, e-mail address or Google account is involved.
 - **On each device only**: which household it belongs to and the ids of the TV's home screen rows.
@@ -33,8 +34,11 @@ phones.
 
 ## Which services the app contacts
 
-- **The page you share** (for example `vrt.be` or `netflix.com`), once, to read its title,
-  description and picture, as a browser would.
+- **The page you share** (for example `vrt.be` or `netflix.com`), when you add it or tap "Look up
+  again", to read its title, description and picture. The app asks for it as a link preview and,
+  if that says too little, as a browser would; it follows the site's redirects, and when a cookie
+  wall answers it also asks for the page that wall leads back to. At most four requests, 25
+  seconds in all, without cookies.
 - **Google Firebase**, for the anonymous sign-in and the shared list.
 - **Picture hosts** of the streaming services, to show their pictures.
 - **The Nuvio add-on** (`tvfavorites.wim.to`, Cloudflare), only if you add
@@ -48,7 +52,13 @@ phones.
 
 ## Removing your data
 
-- On the phone: Settings › Disconnect from TV, then uninstall the app.
-- On the TV: uninstall the app. A household nobody uses can be removed by the developer on request.
+- On a phone that isn't paired: uninstall the app. The list was only on the phone.
+- A shared list: delete the favorites in the app first; that removes them from Firebase.
+  Disconnecting a phone (Settings › Disconnect from TV) or uninstalling the app on the phone or
+  the TV does not: the list stays in Firebase for the other devices, and stays there when no
+  device uses it anymore.
+- What is left of an emptied household (its key, the per-service settings and the anonymous
+  sign-ins of its devices) can be removed by the developer on request. Don't post the pairing code
+  or the Nuvio address in the request: they give access to the list.
 
 Questions: open an issue in this repository.

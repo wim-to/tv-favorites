@@ -67,7 +67,8 @@ class MainActivity : ComponentActivity() {
 
     private fun sharedLink(intent: Intent?): SharedLink? {
         if (intent?.action != Intent.ACTION_SEND) return null
-        val link = SharedText.parse(intent.getStringExtra(Intent.EXTRA_TEXT), intent.getStringExtra(Intent.EXTRA_SUBJECT))
+        // Styled text is not a String: getStringExtra would give nothing for it.
+        val link = SharedText.parse(intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(), intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString())
         if (link == null) Toast.makeText(this, R.string.share_no_link, Toast.LENGTH_LONG).show()
         return link
     }

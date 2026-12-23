@@ -90,6 +90,25 @@ test("a wrong key gives no access once the add-on is a member", async () => {
   assert.equal((await reader.read({ householdId: "H", joinKey: "K" })).documents.length, 2);
 });
 
+test("a wrong key gives no access when another request joined in between", async () => {
+  const fb = fakeFirebase();
+  // The add-on became a member between this request's look and its own join: the join is answered "exists".
+  let looks = 0;
+  const fetch = async (url, init = {}) => {
+    if (url.endsWith("/members/worker") && looks++ === 0) return new Response("{}", { status: 403 });
+    if (init.method === "POST" && url.includes("/members?documentId=worker")) {
+      await fb.fetch(url, { ...init, body: JSON.stringify({ fields: { key: { stringValue: "K" } } }) });
+      return new Response("{}", { status: 409 });
+    }
+    return fb.fetch(url, init);
+  };
+  const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch });
+  await assert.rejects(reader.read({ householdId: "H", joinKey: "wrong" }), AccessDenied);
+  assert.equal(fb.calls.some((c) => c.includes("/favorites")), false);
+  looks = 0;
+  assert.equal((await reader.read({ householdId: "H", joinKey: "K" })).documents.length, 2);
+});
+
 test("keys are compared whole", () => {
   assert.equal(sameText("abc", "abc"), true);
   assert.equal(sameText("abc", "abd"), false);

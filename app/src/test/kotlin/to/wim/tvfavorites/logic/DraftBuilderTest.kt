@@ -41,4 +41,23 @@ class DraftBuilderTest {
         val tall = """<head><meta property="og:image" content="https://a/t.jpg"><meta property="og:image:width" content="2"><meta property="og:image:height" content="3"></head>"""
         assertEquals("https://a/t.jpg", PageMetadataParser.parse(tall, "https://a/").imageUrl)
     }
+
+    @Test
+    fun `a sign-in or start page the site sent the visitor to doesn't replace the shared link`() {
+        val link = SharedLink("https://www.streamz.be/streamz/de-mol~1", "De Mol")
+        val wall = PageMetadata(title = "Streamz", description = "Alles van Streamz.", canonicalUrl = "https://www.streamz.be/")
+        assertEquals(link.url, DraftBuilder.build(link, "https://www.streamz.be/streamz/aanmelden", wall).url)
+        assertEquals(link.url, DraftBuilder.build(link, "https://www.streamz.be/", wall).url)
+        assertEquals(link.url, DraftBuilder.build(link, "https://www.streamz.be/start?next=https%3A%2F%2Fwww.streamz.be%2Fstreamz%2Fde-mol~1", wall).url)
+    }
+
+    @Test
+    fun `a short link still becomes the page's own link, also when the page only names the site`() {
+        val link = SharedLink("https://link.vtmgo.be/abc", "")
+        val bare = PageMetadata(title = "VTM GO")
+        assertEquals("https://www.vtmgo.be/vtmgo/afspelen/de-mol~1", DraftBuilder.build(link, "https://www.vtmgo.be/vtmgo/afspelen/de-mol~1", bare).url)
+        // A page about the show keeps its own link even when it is a short path.
+        val show = PageMetadata(title = "Dark | Netflix", canonicalUrl = "https://www.netflix.com/title/1")
+        assertEquals("https://www.netflix.com/title/1", DraftBuilder.build(SharedLink("https://www.netflix.com/be/title/1", ""), "https://www.netflix.com/be/title/1", show).url)
+    }
 }

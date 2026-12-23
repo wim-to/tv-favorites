@@ -14,6 +14,7 @@ import to.wim.tvfavorites.logic.ServiceCatalog
 import to.wim.tvfavorites.logic.SharedLink
 import to.wim.tvfavorites.logic.Titles
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 /**
  * Looks up a shared link: the title, description and picture the service's own page gives
@@ -34,14 +35,16 @@ class DetailsFetcher(private val http: OkHttpClient) {
      * wall would return to.
      */
     private fun readPage(url: String): Pair<String, PageMetadata?> {
+        // One limit for the whole lookup: a slow site doesn't keep the Add screen waiting on each try in turn.
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(MAX_SECONDS)
         val preview = "facebookexternalhit/1.1 (compatible; TV Favorites/${BuildConfig.VERSION_NAME})"
         val browser = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
         var best: Pair<String, PageMetadata?> = url to null
         for (agent in listOf(preview, browser)) {
-            val (finalUrl, page) = readOne(url, agent) ?: continue
+            val (finalUrl, page) = readOne(url, agent, deadline) ?: continue
             val usable =
                 if (ConsentGate.isGate(finalUrl, page)) {
-                    ConsentGate.returnUrl(finalUrl, url)?.let { back -> readOne(back, agent) }?.takeUnless { (f, p) -> ConsentGate.isGate(f, p) }
+                    ConsentGate.returnUrl(finalUrl, url)?.let { back -> readOne(back, agent, deadline) }?.takeUnless { (f, p) -> ConsentGate.isGate(f, p) }
                 } else {
                     finalUrl to page
                 } ?: continue
@@ -53,12 +56,14 @@ class DetailsFetcher(private val http: OkHttpClient) {
         return best
     }
 
-    private fun readOne(url: String, agent: String): Pair<String, PageMetadata?>? {
-        val (finalUrl, html) = runCatching { get(url, agent) }.getOrNull() ?: return null
+    private fun readOne(url: String, agent: String, deadline: Long): Pair<String, PageMetadata?>? {
+        val (finalUrl, html) = runCatching { get(url, agent, deadline) }.getOrNull() ?: return null
         return finalUrl to PageMetadataParser.parse(html, finalUrl)
     }
 
-    private fun get(url: String, agent: String): Pair<String, String>? {
+    private fun get(url: String, agent: String, deadline: Long): Pair<String, String>? {
+        val left = deadline - System.nanoTime()
+        if (left <= 0) return null
         val request =
             Request
                 .Builder()
@@ -67,16 +72,20 @@ class DetailsFetcher(private val http: OkHttpClient) {
                 .header("Accept", "text/html,application/xhtml+xml")
                 .header("Accept-Language", Locale.getDefault().toLanguageTag() + ",en;q=0.5")
                 .build()
-        http.newCall(request).execute().use { response ->
+        val call = http.newCall(request)
+        call.timeout().timeout(left, TimeUnit.NANOSECONDS)
+        call.execute().use { response ->
             if (!response.isSuccessful) return null
             val body = response.body.source()
             body.request(MAX_PAGE_BYTES)
             val bytes = body.buffer.readByteArray(minOf(body.buffer.size, MAX_PAGE_BYTES))
-            return response.request.url.toString() to String(bytes, Charsets.UTF_8)
+            val charset = PageMetadataParser.charsetOf(response.body.contentType()?.charset()?.name(), bytes)
+            return response.request.url.toString() to String(bytes, charset)
         }
     }
 
     companion object {
         private const val MAX_PAGE_BYTES = 1_500_000L
+        private const val MAX_SECONDS = 25L
     }
 }

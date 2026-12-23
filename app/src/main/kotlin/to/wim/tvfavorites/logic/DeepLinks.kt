@@ -40,13 +40,14 @@ object DeepLinks {
     /**
      * The ways to open [url] on the TV, best first: the hand-made link pattern, the link in the
      * form the service's app understands, the shared link itself, and finally the app's start
-     * screen. Without an app ([packageName] null) only the link itself, for any app that takes it.
+     * screen. Without an app ([packageName] null) the pattern and the link itself, for any app that takes them.
      */
     fun plan(url: String, serviceId: String, packageName: String?, override: ServiceOverride?): List<LaunchAttempt> {
-        if (packageName == null) return listOf(LaunchAttempt.View(url, null))
+        val pattern = override?.linkTemplate?.takeIf { it.isNotBlank() }?.let { applyTemplate(it, url) }
+        if (packageName == null) return listOfNotNull(pattern, url).distinct().map { LaunchAttempt.View(it, null) }
         val service = ServiceCatalog.byId(serviceId)
         val links = buildList {
-            override?.linkTemplate?.takeIf { it.isNotBlank() }?.let { add(applyTemplate(it, url)) }
+            pattern?.let { add(it) }
             service?.let { add(it.tvLink(url)) }
             add(url)
         }.distinct()
