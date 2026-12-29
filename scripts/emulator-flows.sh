@@ -155,6 +155,17 @@ check_open() {
   fi
 }
 
+# check_focus STEP LABEL: the item showing LABEL has the focus, without pressing a key.
+check_focus() {
+  if focus_on "$2" KEYCODE_UNKNOWN 3; then
+    shot "$FLOW-$1"
+    result OK "$1" "the remote is on $2" "$FLOW-$1.png"
+  else
+    shot "$FLOW-$1"
+    result FAIL "$1" "the remote is not on $2" "$FLOW-$1.png"
+  fi
+}
+
 # check_file STEP FILE REGEX DESCRIPTION: the app's own file files/FILE contains REGEX.
 check_file() {
   adb exec-out run-as "$PKG" cat "files/$2" > "$OUT/file.tmp" 2> /dev/null
@@ -305,6 +316,30 @@ check_text vtm-row "VTM GO" 5
 # Each row says how many favorites it has, and the card with the focus says how to get its options.
 check_text row-count "1 favorite" 5
 check_text card-hint "Hold OK for options" 5
+
+# ------------------------------------------------------------------ the remote stays where it was
+# After another page or a deleted card, the remote is back on the same item or on its neighbor.
+FLOW=focus-kept
+start_app
+check_text opens "Test Show One" 20
+check_focus first-card "Test Show One"
+check_open settings "Settings" KEYCODE_DPAD_UP
+check_open services "Streaming apps"
+check_text services-page "App not found on this TV" 10
+back
+check_focus back-in-settings "Streaming apps"
+back
+check_focus back-on-home "Settings"
+# From Settings to the first card and one to the right; deleting it leaves the remote on the card that takes its place.
+key KEYCODE_DPAD_DOWN
+focus_on "Test Show One" KEYCODE_DPAD_LEFT 4
+focus_on "Test Show Two" KEYCODE_DPAD_RIGHT 4
+adb shell input keyevent --longpress KEYCODE_DPAD_CENTER
+sleep 1.5
+check_open delete "Delete"
+check_open confirm "Delete" KEYCODE_DPAD_RIGHT
+check_focus after-delete "Test Show Three"
+seed_favorites
 
 # ------------------------------------------------------------------ the order of the rows
 FLOW=row-order

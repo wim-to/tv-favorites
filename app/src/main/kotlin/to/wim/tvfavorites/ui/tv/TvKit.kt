@@ -20,10 +20,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
@@ -322,4 +330,42 @@ fun TvPageBody(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )
+}
+
+/**
+ * Puts the remote on this item once it is on screen: a card in a list only exists a few frames
+ * after its page does. False when it never came.
+ */
+suspend fun FocusRequester.takeFocus(): Boolean {
+    repeat(FOCUS_FRAMES) {
+        withFrameNanos { }
+        if (runCatching { requestFocus(FocusDirection.Enter) }.getOrDefault(false)) return true
+    }
+    return false
+}
+
+private const val FOCUS_FRAMES = 20
+
+/**
+ * The places on a page that can have the remote's focus, by name. It remembers the last one, so
+ * coming Back to the page finds the remote where it was; the first time it goes to [start].
+ */
+class PageFocus(private val saved: MutableState<String?>) {
+    private val requesters = mutableMapOf<String, FocusRequester>()
+
+    fun requester(name: String): FocusRequester = requesters.getOrPut(name) { FocusRequester() }
+
+    /** Goes on the item called [name]. */
+    fun item(name: String): Modifier = Modifier.focusRequester(requester(name)).onFocusChanged { if (it.hasFocus) saved.value = name }
+
+    suspend fun restore(start: String) {
+        val last = saved.value
+        if (last == null || !requester(last).takeFocus()) requester(start).takeFocus()
+    }
+}
+
+@Composable
+fun rememberPageFocus(): PageFocus {
+    val saved = rememberSaveable { mutableStateOf<String?>(null) }
+    return remember { PageFocus(saved) }
 }

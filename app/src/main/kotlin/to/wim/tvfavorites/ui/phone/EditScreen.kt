@@ -2,39 +2,42 @@ package to.wim.tvfavorites.ui.phone
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,13 +49,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -186,7 +190,7 @@ fun EditScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DetailsForm(
     title: String,
@@ -205,9 +209,10 @@ private fun DetailsForm(
     var refreshing by remember { mutableStateOf(false) }
     // A second tap while the screen closes must not save again.
     var saving by remember { mutableStateOf(false) }
-    var choosingService by rememberSaveable { mutableStateOf(false) }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = { Text(title) },
@@ -219,11 +224,12 @@ private fun DetailsForm(
                     }
                 },
                 actions = { actions() },
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
         val current = form
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
             if (current == null) {
                 val loading = stringResource(R.string.loading)
                 Column(
@@ -272,10 +278,10 @@ private fun DetailsForm(
                     supportingText = if (titleTooLong) ({ Text(stringResource(R.string.title_too_long)) }) else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.field_service)) },
-                    supportingContent = { Text(ServiceCatalog.nameOf(current.serviceId)) },
-                    modifier = Modifier.clip(AppShapes.Item).clickable(role = Role.Button) { choosingService = true },
+                ServiceField(
+                    selected = current.serviceId,
+                    linkServiceId = ServiceCatalog.serviceIdFor(current.url),
+                    onChoose = { form = current.copy(serviceId = it) },
                 )
                 OutlinedTextField(
                     value = current.description,
@@ -315,6 +321,7 @@ private fun DetailsForm(
                         Text(stringResource(R.string.action_save))
                     }
                     OutlinedButton(
+                        shapes = ButtonDefaults.shapes(),
                         enabled = !refreshing,
                         onClick = {
                             refreshing = true
@@ -346,7 +353,7 @@ private fun DetailsForm(
                         },
                     ) {
                         if (refreshing) {
-                            CircularProgressIndicator(Modifier.padding(end = 8.dp).size(18.dp), strokeWidth = 2.dp)
+                            LoadingIndicator(Modifier.padding(end = 8.dp).size(24.dp))
                         }
                         Text(stringResource(R.string.action_refresh_details))
                     }
@@ -354,52 +361,43 @@ private fun DetailsForm(
             }
         }
     }
-
-    val current = form
-    if (choosingService && current != null) {
-        ServiceChoiceDialog(
-            selected = current.serviceId,
-            linkServiceId = ServiceCatalog.serviceIdFor(current.url),
-            onDismiss = { choosingService = false },
-            onChoose = {
-                form = current.copy(serviceId = it)
-                choosingService = false
-            },
-        )
-    }
 }
 
+/** The streaming service, picked from a menu: the link's own site first (also when the app doesn't know it), then every known one. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ServiceChoiceDialog(
+private fun ServiceField(
     selected: String,
     linkServiceId: String,
-    onDismiss: () -> Unit,
     onChoose: (String) -> Unit,
 ) {
-    // The link's own site first (also when the app doesn't know it), then every known service.
     val ids = (listOf(selected, linkServiceId) + ServiceCatalog.distinct.map { it.id }).distinct()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.field_service)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                ids.forEach { id ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .selectable(selected = id == selected, role = Role.RadioButton) { onChoose(id) }
-                            .heightIn(min = 48.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = id == selected, onClick = null)
-                        Text(ServiceCatalog.nameOf(id), Modifier.padding(start = 12.dp))
-                    }
-                }
+    var open by rememberSaveable { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
+        OutlinedTextField(
+            value = ServiceCatalog.nameOf(selected),
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(stringResource(R.string.field_service)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            ids.forEachIndexed { index, id ->
+                SelectableDropdownMenuItem(
+                    selected = id == selected,
+                    text = { Text(ServiceCatalog.nameOf(id)) },
+                    shapes = MenuDefaults.itemShape(index, ids.size),
+                    selectedLeadingIcon = { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(MenuDefaults.LeadingIconSize)) },
+                    onClick = {
+                        open = false
+                        onChoose(id)
+                    },
+                )
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        }
+    }
 }
 
 /** Keeps the form across rotation. */

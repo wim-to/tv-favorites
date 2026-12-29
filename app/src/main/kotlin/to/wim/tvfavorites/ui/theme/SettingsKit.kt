@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,12 +29,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -181,7 +187,7 @@ fun SettingsScaffold(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(top = innerPadding.calculateTopPadding()),
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
@@ -189,7 +195,7 @@ fun SettingsScaffold(
                     Modifier
                         .widthIn(max = SettingsMaxWidth)
                         .fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(bottom = 24.dp + innerPadding.calculateBottomPadding()),
                 content = content,
             )
         }
@@ -403,6 +409,7 @@ fun AppearanceSettings(
  * The card at the top of a page for its main thing: an illustration, what it is and, when
  * [onClick] is given, the one action that belongs to it.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HeroCard(
     illustration: Painter,
@@ -410,6 +417,7 @@ fun HeroCard(
     summary: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    busy: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -423,7 +431,13 @@ fun HeroCard(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(illustration, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.height(72.dp).padding(bottom = 12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(illustration, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.height(72.dp).padding(bottom = 12.dp))
+            Spacer(Modifier.weight(1f))
+            AnimatedVisibility(visible = busy, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+                LoadingIndicator(color = scheme.onPrimaryContainer)
+            }
+        }
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = scheme.onPrimaryContainer)
         Text(summary, style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimaryContainer)
     }
