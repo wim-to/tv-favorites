@@ -281,7 +281,13 @@ class LibraryRepository(
                 null -> moveLocalInto(household, lists, theirs = online { lists.read(household) })
                 else -> {
                     // The old list is only let go once the copy is in the new one.
-                    along?.let { copyInto(lists.store(household), Joining.carryOver(ownList = it, theirs = online { lists.read(household) })) }
+                    along?.let {
+                        val target = lists.store(household)
+                        val carry = Joining.carryOver(ownList = it, theirs = online { lists.read(household) })
+                        copyInto(target, carry)
+                        val changed = sharedList(previous) ?: it
+                        if (changed != it) online { target.addChanges(it, changed, copied = carry.favorites.map { f -> f.id }.toSet()) }
+                    }
                     device.setHousehold(household)
                     leaveLater(lists, previous)
                 }

@@ -9,7 +9,9 @@ import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -27,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -271,7 +274,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { scanned = null },
             title = { Text(stringResource(R.string.switch_confirm_title)) },
-            text = { Text(stringResource(R.string.switch_confirm_body)) },
+            text = { Text(stringResource(R.string.switch_confirm_body), Modifier.verticalScroll(rememberScrollState())) },
             // Below each other: side by side the three would break in an order that makes no sense.
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
@@ -287,7 +290,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { scanned = null },
             title = { Text(stringResource(R.string.join_confirm_title)) },
-            text = { Text(stringResource(R.string.join_confirm_body)) },
+            text = { Text(stringResource(R.string.join_confirm_body), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     scanned = null
@@ -302,7 +305,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmDeleteAll = false },
             title = { Text(stringResource(R.string.delete_all_confirm_title)) },
-            text = { Text(stringResource(if (connection is Connection.Shared) R.string.delete_all_body_shared else R.string.delete_all_body_local)) },
+            text = { Text(stringResource(if (connection is Connection.Shared) R.string.delete_all_body_shared else R.string.delete_all_body_local), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmDeleteAll = false
@@ -317,7 +320,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text(stringResource(R.string.unpair_title)) },
-            text = { Text(stringResource(R.string.unpair_body)) },
+            text = { Text(stringResource(R.string.unpair_body), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmLeave = false

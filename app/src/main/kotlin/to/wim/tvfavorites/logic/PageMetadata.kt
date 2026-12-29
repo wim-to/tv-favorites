@@ -23,6 +23,7 @@ object PageMetadataParser {
 
     /** The longest description kept; a preview is a few sentences. */
     const val MAX_DESCRIPTION = 1000
+    const val MAX_SITE_NAME = 100
 
     private val metaCharset = Regex("""<meta[^>]{0,200}charset\s*=\s*["']?([A-Za-z0-9_.:-]{2,40})""", RegexOption.IGNORE_CASE)
 
@@ -63,7 +64,7 @@ object PageMetadataParser {
             title = title.collapseSpaces().take(FavoriteLimits.TITLE).trimEnd(),
             description = description.collapseSpaces().take(MAX_DESCRIPTION).trimEnd(),
             imageUrl = image?.url.orEmpty(),
-            siteName = meta["og:site_name"].orEmpty(),
+            siteName = meta["og:site_name"].orEmpty().collapseSpaces().take(MAX_SITE_NAME).trimEnd(),
             canonicalUrl =
                 listOfNotNull(meta["al:android:url"], meta["al:web:url"], meta["og:url"], canonical)
                     .map { absolute(decodeEntities(it), pageUrl) }

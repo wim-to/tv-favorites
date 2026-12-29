@@ -1,3 +1,24 @@
+# Sixth round, 2026-12-29
+
+A full audit of the result of the fifth round, by three new reviewers. **Nothing Critical or High: the
+second round in a row.** One Medium, twelve Low.
+
+| Id | Finding | Severity | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| R6-01 | A change made while the phone took its shared list along to another TV stayed behind | Medium | CONFIRMED (failing test) | **FIXED**, tested |
+| R6-02 | "Look up again" changed a good title when only a sign-in or landing page answered | Low | CONFIRMED (failing test) | **FIXED**, tested |
+| R6-03 | "Look up again" replaced what was typed while it ran | Low | CONFIRMED by trace | **FIXED**, tested |
+| R6-04 | A card deleted elsewhere while the TV moved it: the next Back did nothing | Low | CONFIRMED by trace | **FIXED** |
+| R6-05 | After another device deletes a card far along a row, the remote may start on no card until an arrow is pressed | Low | SUSPECTED | **OPEN**: needs a TV |
+| R6-06 | No answer from the TV's home screen was read as "no rows" | Low | SUSPECTED | **FIXED** |
+| R6-07 | A page's site name had no limit, so a hostile page kept the lookup busy for seconds | Low | CONFIRMED (measured) | **FIXED**, tested |
+| R6-08 | A shared link or subject of any length went into the saved screen state | Low | SUSPECTED | **FIXED**, tested |
+| R6-09 | Dialog texts lost their end at large text | Low | CONFIRMED (render) | **FIXED**: they scroll |
+| R6-10 | At very large text the title of the TV's "Streaming apps" page can't be scrolled back to | Low | CONFIRMED (render) | **OPEN**: the explanation stays readable |
+| R6-11 | Volume keys that reach the app did nothing while a card was moved | Low | CONFIRMED by trace | **FIXED** |
+| R6-12 | A navigation bar at the side could cover the edge of rows on a small phone | Low | SUSPECTED | **FIXED** |
+| R6-13 | `docs/architecture.md` still said a phone that switches TVs brings nothing along | Low | CONFIRMED | **FIXED** |
+
 # Fifth round, 2026-12-29
 
 Three new reviewers, on the code with the fourth round's fixes in it. **No Critical or High

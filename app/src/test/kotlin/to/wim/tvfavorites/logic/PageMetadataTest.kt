@@ -130,4 +130,10 @@ class PageMetadataTest {
         assertEquals(FavoriteLimits.TITLE, page.title.length)
         assertEquals("", page.canonicalUrl)
     }
+
+    @Test
+    fun `a site name of any length is cut`() {
+        val html = "<head><meta property=\"og:title\" content=\"b\"><meta property=\"og:site_name\" content=\"${"c ".repeat(100_000)}\"></head>"
+        assertTrue(PageMetadataParser.parse(html, "https://x.org/a").siteName.length <= 100)
+    }
 }

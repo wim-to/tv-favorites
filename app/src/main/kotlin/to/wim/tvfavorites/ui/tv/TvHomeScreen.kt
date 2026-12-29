@@ -154,6 +154,10 @@ fun TvHomeScreen(
                 listOf(ServiceGroup(ChannelPlan.ALL, allName, Ordering.sorted(items))) + Ordering.groups(items, order = library?.groupOrder.orEmpty())
             }
         }
+    // Deleted on another device while it was being moved: Back must not go to the finished move.
+    LaunchedEffect(rows, moving) {
+        moving?.let { m -> if (rows.none { it.serviceId == m.rowKey && it.items.any { item -> item.id == m.id } }) moving = null }
+    }
     // Puts the remote on a card once the list is there, back where it was after another page, and
     // on the card that took the place of a deleted one.
     val places = rows.map { row -> CardRow(row.serviceId, row.items.map { it.id }) }
@@ -290,7 +294,9 @@ fun TvHomeScreen(
                                                                         moving = null
                                                                         return@onPreviewKeyEvent true
                                                                     }
-                                                                    else -> return@onPreviewKeyEvent true
+                                                                    // Up and down would leave the row; the volume keys are not ours.
+                                                                    Key.DirectionUp, Key.DirectionDown -> return@onPreviewKeyEvent true
+                                                                    else -> return@onPreviewKeyEvent false
                                                                 }
                                                             val to = (index + step).coerceIn(0, list.lastIndex)
                                                             if (to != index) {

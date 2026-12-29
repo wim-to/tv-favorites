@@ -1,6 +1,8 @@
 package to.wim.tvfavorites.logic
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DraftBuilderTest {
@@ -68,5 +70,20 @@ class DraftBuilderTest {
         val wall = PageMetadata(title = "VRT MAX", description = "Kijk gratis naar alles van VRT.", imageUrl = "https://vrt.be/logo.png")
         val draft = DraftBuilder.build(link, "https://www.vrt.be/vrtmax/aanmelden", wall)
         assertEquals(listOf(link.url, "", ""), listOf(draft.url, draft.description, draft.imageUrl))
+    }
+
+    @Test
+    fun `a page with only the site's name has nothing to look up again`() {
+        val link = SharedLink("https://www.netflix.com/title/80057281", "Fargo - Season 2")
+        assertFalse(DraftBuilder.isUseful(link, link.url, PageMetadata(title = "Netflix", description = "Watch films", siteName = "Netflix")))
+        assertTrue(DraftBuilder.isUseful(link, link.url, PageMetadata(title = "Stranger Things | Netflix", siteName = "Netflix")))
+    }
+
+    @Test
+    fun `a new lookup keeps what was typed while it ran`() {
+        val asked = Draft("https://a.be/x", "a.be", "Old", "Old text", "https://a.be/old.jpg")
+        val now = asked.copy(description = "Typed")
+        val fresh = asked.copy(title = "New", description = "Found", imageUrl = "")
+        assertEquals(asked.copy(title = "New", description = "Typed"), DraftBuilder.refreshed(asked, now, fresh))
     }
 }

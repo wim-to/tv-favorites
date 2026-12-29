@@ -222,6 +222,28 @@ class LibraryRepositoryTest {
         }
 
     @Test
+    fun `what changes while a shared list is being copied goes along too`() =
+        test {
+            device.household.value = tv
+            cloud.list(tv).value = Library(listOf(fav("edited"), fav("deleted")))
+            val repository = repository()
+            repository.titles()
+            val copying = CompletableDeferred<Unit>()
+            val go = CompletableDeferred<Unit>()
+            cloud.beforeAdd = {
+                copying.complete(Unit)
+                go.await()
+            }
+            val joining = launch { repository.join(other, takeListAlong = true) }
+            copying.await()
+            cloud.list(tv).value = Library(listOf(fav("edited").copy(title = "New"), fav("added")))
+            repository.library.first { lib -> lib?.favorites?.any { it.title == "New" } == true }
+            go.complete(Unit)
+            joining.join()
+            assertEquals(mapOf("edited" to "New", "added" to fav("added").title), cloud.list(other).value.favorites.associate { it.id to it.title })
+        }
+
+    @Test
     fun `a refused code or a copy that fails keeps the phone in its old list`() =
         test {
             device.household.value = tv

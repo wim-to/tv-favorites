@@ -25,6 +25,12 @@ class SharedTextTest {
     }
 
     @Test
+    fun `a link or subject of any length stays small enough to keep`() {
+        assertNull(SharedText.parse("https://www.vrt.be/" + "a".repeat(200_000)))
+        assertEquals(FavoriteLimits.TITLE, SharedText.parse("https://www.vrt.be/x", subject = "b".repeat(200_000))?.titleHint?.length)
+    }
+
+    @Test
     fun `trailing punctuation is not part of the link`() {
         assertEquals("https://www.goplay.be/de-slimste-mens", SharedText.parse("Kijk nu (https://www.goplay.be/de-slimste-mens).")!!.url)
     }

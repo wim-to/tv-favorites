@@ -60,7 +60,8 @@ scripts/                Release helpers (Python/Java) and the emulator tests (em
   join (`Membership.join`).
 - Joining copies the favorites that were on the phone only (and its service settings and service
   order) into the TV's list, without duplicate links (`Joining.carryOver`). A phone that switches
-  from one TV to another brings nothing along: a shared list stays in its own household.
+  from one TV to another is asked: it takes a copy of the shared list along, or nothing. The list
+  itself stays in its own household.
   Disconnecting keeps a copy on the phone.
 - Pairing, switching and disconnecting run one at a time in the app's scope (leaving the screen
   doesn't stop them halfway) and give up after 20 seconds without an answer. Joining reads the TV's

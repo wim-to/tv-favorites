@@ -129,7 +129,7 @@ class HomeChannels(private val context: Context) {
                         )
                     }
                 }
-            }.orEmpty()
+            } ?: noAnswer()
 
     /** The tiles per row: row id → favorite id → the tiles' ids and what they show. */
     private fun existingPrograms(): Map<Long, Map<String, List<StoredProgram>>> {
@@ -145,9 +145,12 @@ class HomeChannels(private val context: Context) {
                     .getOrPut(key) { mutableListOf() }
                     .add(StoredProgram(c.getLong(0), shown))
             }
-        }
+        } ?: noAnswer()
         return result
     }
+
+    /** No answer is not "no rows": the rows that are there would be made a second time. The next refresh tries again. */
+    private fun noAnswer(): Nothing = error("The TV's home screen gave no answer")
 
     private fun create(channel: PlannedChannel): Long? {
         val appLink = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).toUri(Intent.URI_INTENT_SCHEME)

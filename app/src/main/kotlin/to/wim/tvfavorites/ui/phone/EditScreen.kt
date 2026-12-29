@@ -71,6 +71,7 @@ import to.wim.tvfavorites.launch.Launcher
 import to.wim.tvfavorites.launch.OpenFavoriteActivity
 import to.wim.tvfavorites.logic.DeepLinks
 import to.wim.tvfavorites.logic.Draft
+import to.wim.tvfavorites.logic.DraftBuilder
 import to.wim.tvfavorites.logic.FavoriteLimits
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.ServiceCatalog
@@ -176,7 +177,7 @@ fun EditScreen(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_body, item.title)) },
+            text = { Text(stringResource(R.string.delete_body, item.title), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmDelete = false
@@ -339,12 +340,7 @@ private fun DetailsForm(
                                 // Onto the form as it is now: what was typed during the lookup stays.
                                 val now = form
                                 if (fresh != null && now != null) {
-                                    form =
-                                        now.copy(
-                                            title = fresh.title.ifBlank { now.title },
-                                            description = fresh.description.ifBlank { now.description },
-                                            imageUrl = fresh.imageUrl.ifBlank { now.imageUrl },
-                                        )
+                                    form = DraftBuilder.refreshed(asked = current, now = now, fresh = fresh)
                                 } else if (fresh == null) {
                                     Toast.makeText(context, R.string.refresh_failed, Toast.LENGTH_SHORT).show()
                                 }
