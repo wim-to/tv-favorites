@@ -82,4 +82,11 @@ class ConsentGateTest {
         assertEquals("Vijf duo's jagen hun droom na.", draft.description)
         assertEquals("https://www.vtmgo.be/vtmgo/mijn-restaurant~f62", draft.url)
     }
+
+    @Test
+    fun `a page that names its start page as its own link keeps the shared link`() {
+        val show = "https://www.example.org/shows/one"
+        assertEquals(show, ConsentGate.chooseLink(show, show, "https://www.example.org/"))
+        assertEquals("https://www.example.org/", ConsentGate.chooseLink("https://www.example.org/", "https://www.example.org/", ""))
+    }
 }

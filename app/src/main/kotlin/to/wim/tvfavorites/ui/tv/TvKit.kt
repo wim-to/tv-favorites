@@ -1,7 +1,12 @@
 package to.wim.tvfavorites.ui.tv
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +25,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -34,6 +41,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +62,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.RadioButtonDefaults
 import androidx.tv.material3.Text
+import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.logic.ScreenLayout
 import to.wim.tvfavorites.logic.TilePosition
@@ -232,6 +245,7 @@ fun TvPillButton(
                 pressedContainerColor = scheme.primary,
                 pressedContentColor = scheme.onPrimary,
             ),
+        scale = ButtonDefaults.scale(focusedScale = TvLook.FOCUS_SCALE),
     ) {
         if (icon != null) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
@@ -266,24 +280,74 @@ fun TvFooter(modifier: Modifier = Modifier) {
  * A page below the home screen: the title and [side] on the left, [main] on the right. With much
  * larger text the two no longer fit beside each other and everything becomes one scrolling
  * column. 48 × 27 dp stays free around it for TV overscan.
+ *
+ * [reading] is for a page with one button under a text: it opens at the top, and ▲ ▼ scroll the
+ * text when it doesn't fit, as there is nothing else to move to.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TvPage(
     title: String,
     side: @Composable ColumnScope.() -> Unit,
     footer: Boolean = false,
+    reading: Boolean = false,
     main: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
-    val background = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-    if (ScreenLayout.twoColumns(LocalDensity.current.fontScale)) {
+    val sideScroll = rememberScrollState()
+    val twoColumns = ScreenLayout.twoColumns(LocalDensity.current.fontScale)
+    if (reading) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides StayPut) {
+            TvPageColumns(title, side, footer, main, scroll, sideScroll, twoColumns, Modifier.scrollsWithRemote(if (twoColumns) sideScroll else scroll))
+        }
+    } else {
+        TvPageColumns(title, side, footer, main, scroll, sideScroll, twoColumns, Modifier)
+    }
+}
+
+/** The focused button doesn't pull the text along. */
+@OptIn(ExperimentalFoundationApi::class)
+private val StayPut =
+    object : BringIntoViewSpec {
+        override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
+    }
+
+@Composable
+private fun Modifier.scrollsWithRemote(scroll: ScrollState): Modifier {
+    val scope = rememberCoroutineScope()
+    val step = with(LocalDensity.current) { 160.dp.toPx() }
+    return onPreviewKeyEvent { event ->
+        val by =
+            when (event.key) {
+                Key.DirectionUp -> if (scroll.canScrollBackward) -step else return@onPreviewKeyEvent false
+                Key.DirectionDown -> if (scroll.canScrollForward) step else return@onPreviewKeyEvent false
+                else -> return@onPreviewKeyEvent false
+            }
+        if (event.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(by) }
+        true
+    }
+}
+
+@Composable
+private fun TvPageColumns(
+    title: String,
+    side: @Composable ColumnScope.() -> Unit,
+    footer: Boolean,
+    main: @Composable ColumnScope.() -> Unit,
+    scroll: ScrollState,
+    sideScroll: ScrollState,
+    twoColumns: Boolean,
+    modifier: Modifier,
+) {
+    val background = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+    if (twoColumns) {
         Row(
             background.padding(start = 48.dp, top = 27.dp, end = 48.dp - TvLook.Gutter, bottom = 27.dp),
             horizontalArrangement = Arrangement.spacedBy(44.dp - TvLook.Gutter),
         ) {
             // With larger text or a longer language the column can be taller than the screen: it
             // scrolls to the focused button. The footer's page (Settings) is short and keeps it at the bottom.
-            Column(Modifier.width(TvLook.Side).fillMaxHeight().then(if (footer) Modifier else Modifier.verticalScroll(rememberScrollState()))) {
+            Column(Modifier.width(TvLook.Side).fillMaxHeight().then(if (footer) Modifier else Modifier.verticalScroll(sideScroll).padding(bottom = 8.dp))) {
                 TvTitle(title)
                 Spacer(Modifier.height(24.dp))
                 side()

@@ -76,6 +76,10 @@
     <string name="delete_all_confirm_title">Alle favorieten verwijderen?</string>
     <string name="delete_all_body_local">Ze worden van deze telefoon verwijderd. Dit kun je niet ongedaan maken.</string>
     <string name="delete_all_body_shared">Ze worden van je tv en van elke verbonden telefoon verwijderd. Dit kun je niet ongedaan maken.</string>
+    <string name="switch_confirm_title">Met een andere tv verbinden?</string>
+    <string name="switch_confirm_body">Deze telefoon toont dan niet langer de lijst die hij nu deelt. Neem ze mee om een kopie aan de lijst van de nieuwe tv toe te voegen.</string>
+    <string name="switch_with_list">Lijst meenemen</string>
+    <string name="switch_without_list">Zonder lijst</string>
     <string name="unpair_title">Loskoppelen van tv</string>
     <string name="unpair_body">Je lijst blijft op deze telefoon en de tv houdt zijn kopie.</string>
     <string name="unpair_action">Loskoppelen</string>

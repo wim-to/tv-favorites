@@ -70,6 +70,21 @@ test("the reader signs in once, joins with the key, and reads every page", async
   assert.equal(fb.calls.filter((c) => c.startsWith("POST") && c.includes("/members")).length, 1);
 });
 
+test("a list without an end is not read to the end", async () => {
+  const fb = fakeFirebase();
+  const page = JSON.stringify({ documents: Array.from({ length: 300 }, (_, i) => ({ name: `x/${i}`, fields: {} })), nextPageToken: "more" });
+  let pages = 0;
+  const fetch = async (url, init) => {
+    if (!url.includes("/favorites")) return fb.fetch(url, init);
+    pages += 1;
+    return new Response(page, { status: 200 });
+  };
+  const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch });
+  const result = await reader.read({ householdId: "H", joinKey: "K" });
+  assert.equal(pages, 10);
+  assert.equal(result.documents.length, 3000);
+});
+
 test("a wrong key gives no access", async () => {
   const fb = fakeFirebase();
   const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch: fb.fetch });

@@ -110,8 +110,10 @@ characters; a picture is only ever an http(s) address.
 
 **Deleting everything** (`LibraryRepository.deleteAll`) removes the favorites this device knows
 and the order of the rows, in the list the device uses (its own, or the shared one for every
-device). **Before joining**, a phone that has favorites of its own asks first
-(`Joining.asksFirst`): joining copies them into the TV's list.
+device). **Before joining**, `Joining.question` decides what to ask: a phone that has favorites of its
+own is told they are copied into the TV's list; a phone that shares another TV's list chooses
+whether to take a copy along (`LibraryRepository.moveTo`) or leave it, as nothing else may know
+the key of a list whose TV is gone.
 
 What the shared list holds is read the same careful way (`FavoriteDocument`): every device with
 the code can write there, so a field of the wrong kind is read as empty, never as a crash, and the

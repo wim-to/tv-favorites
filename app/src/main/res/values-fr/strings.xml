@@ -76,6 +76,10 @@
     <string name="delete_all_confirm_title">Supprimer tous les favoris ?</string>
     <string name="delete_all_body_local">Ils seront supprimés de ce téléphone. Cette action est irréversible.</string>
     <string name="delete_all_body_shared">Ils seront supprimés de votre TV et de chaque téléphone connecté. Cette action est irréversible.</string>
+    <string name="switch_confirm_title">Se connecter à une autre TV ?</string>
+    <string name="switch_confirm_body">Ce téléphone n’affichera plus la liste qu’il partage actuellement. Emportez-la pour en ajouter une copie à la liste de la nouvelle TV.</string>
+    <string name="switch_with_list">Emporter la liste</string>
+    <string name="switch_without_list">Sans la liste</string>
     <string name="unpair_title">Déconnecter de la TV</string>
     <string name="unpair_body">Votre liste reste sur ce téléphone et la TV garde sa copie.</string>
     <string name="unpair_action">Déconnecter</string>

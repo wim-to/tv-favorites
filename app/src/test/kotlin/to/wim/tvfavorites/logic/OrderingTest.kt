@@ -72,4 +72,14 @@ class OrderingTest {
         assertEquals(now.copy(title = "Dark (2017)", description = "Time travel"), saved)
         assertEquals(null, Ordering.withText(emptyList(), opened))
     }
+
+    @Test
+    fun `saving an edit writes only what was changed in the form`() {
+        val opened = Draft("https://x.org/a", "x.org", "Title", "Text", "https://x.org/a.jpg")
+        // Another device changed the title and the picture while the form was open.
+        val now = fav("a", "x.org", 0).copy(url = opened.url, title = "New title", description = "Text", imageUrl = "https://x.org/b.jpg")
+        val saved = opened.copy(description = "Better text ")
+        assertEquals(now.copy(description = "Better text"), Ordering.withChanges(now, opened, saved))
+        assertEquals("Mine", Ordering.withChanges(now, opened, opened.copy(title = "Mine")).title)
+    }
 }

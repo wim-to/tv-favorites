@@ -218,10 +218,10 @@ class LibraryRepository(
     fun deleteAll() {
         val ids = current().map { it.id }
         if (ids.isEmpty()) return
-        launchChange {
-            deleteAll(ids)
-            setGroupOrder(emptyList())
-        }
+        // Apart from each other: offline, a deletion only returns once the server has it, and an
+        // order chosen meanwhile must not be cleared afterwards.
+        launchChange { setGroupOrder(emptyList()) }
+        launchChange { deleteAll(ids) }
     }
 
     fun move(from: Int, to: Int) {
@@ -299,6 +299,12 @@ class LibraryRepository(
             shared()?.let { leaveLater(it, household) }
             Unit
         }
+
+    /** On the phone: joins another TV and takes a copy of the list it shares now along. */
+    suspend fun moveTo(household: Household) {
+        leave()
+        join(household)
+    }
 
     /** Not waited for: without a connection the server hears it later. */
     private fun leaveLater(lists: SharedLists, household: Household) {
