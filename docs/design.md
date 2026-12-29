@@ -27,6 +27,18 @@ This app's own design choices. They apply to this app only (see CLAUDE.md, "Deci
   pill buttons on the right. Each row has its name and its number of favorites. Cards are 208 dp
   wide with 16 dp corners; the focused card grows 8 % with a 3 dp ring in the primary colour, its
   title turns brighter and the line under it says "Hold OK for options".
+- The row with the focus stands at the top of the TV home screen, together with its name. After
+  another page the remote is back on the item it left from, and after deleting a card on the card
+  that took its place (`TvFocus`, `PageFocus`). A picture that can't be loaded makes way for the title.
+- Motion: pages on the TV fade through, pages on the phone slide along (shared axis), pictures fade
+  in, and rows and cards glide to a new place with the theme's Expressive motion scheme. With
+  animations turned off on the device nothing slides.
+- Shadows are only for what floats: the add button, and a row that is being dragged (6 dp, in the
+  row's own rounded shape). The focused TV card has a soft glow in the primary colour instead.
+- Waiting is shown with the Expressive loading indicator, never with a spinner: 24 dp inside a
+  button or the connection card, 64 dp in the middle of a page.
+- Reordering on the phone: the row is lifted by its handle, its neighbours make room, and at the edge
+  of the screen the list scrolls along.
 - Reordering on the TV has no drag handle: long press › Move, then ◀ ▶ and OK (the card shows two
   arrows over its picture and the hint while it moves).
 - Icons are Material's (filled) paths as vector drawables, as there is no icon library.

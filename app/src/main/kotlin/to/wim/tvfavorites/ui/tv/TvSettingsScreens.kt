@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +44,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -69,8 +73,10 @@ import to.wim.tvfavorites.logic.ServiceSummary
 import to.wim.tvfavorites.logic.TilePosition
 import to.wim.tvfavorites.model.ServiceOverride
 import to.wim.tvfavorites.tv.HomeChannels
+import to.wim.tvfavorites.ui.theme.animatePlacement
 
 /** A QR code on white, in a card: a camera needs the contrast. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun QrCard(
     content: String?,
@@ -84,7 +90,10 @@ private fun QrCard(
             val bitmap = remember(content) { qrBitmap(content, 512) }
             Image(bitmap.asImageBitmap(), contentDescription = description, modifier = Modifier.fillMaxSize())
         } else {
-            Text(stringResource(R.string.tv_qr_waiting), color = Color.Black)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LoadingIndicator(color = Color.Black)
+                Text(stringResource(R.string.tv_qr_waiting), color = Color.Black, textAlign = TextAlign.Center)
+            }
         }
     }
 }
@@ -108,7 +117,7 @@ fun TvPairScreen(onDone: () -> Unit) {
     ) {
         QrCard(household?.let { Pairing.qrContent(it) }, stringResource(R.string.tv_qr_description))
     }
-    LaunchedEffect(Unit) { runCatching { done.requestFocus() } }
+    LaunchedEffect(Unit) { done.takeFocus() }
 }
 
 fun qrBitmap(content: String, size: Int): Bitmap {
@@ -165,7 +174,7 @@ fun TvSettingsScreen(
     val app = LocalContext.current.app
     val connection by app.library.connection.collectAsStateWithLifecycle()
     val library by app.library.library.collectAsStateWithLifecycle()
-    val first = remember { FocusRequester() }
+    val focus = rememberPageFocus()
     val groupCount = library?.favorites.orEmpty().map { it.serviceId }.distinct().size
     val canPair = connection !is Connection.Unavailable
     val canOrder = groupCount > 1
@@ -188,7 +197,7 @@ fun TvSettingsScreen(
         footer = true,
         side = {
             if (canPair) {
-                ConnectCard(onPair, Modifier.focusRequester(first))
+                ConnectCard(onPair, focus.item("connect"))
             } else {
                 Text(
                     stringResource(R.string.sync_unavailable),
@@ -208,8 +217,7 @@ fun TvSettingsScreen(
                 end = TileEnd.Chevron,
                 enabled = canOrder,
                 onClick = onRowOrder,
-                // Without a phone to connect, the remote starts on the first tile that can be opened.
-                modifier = if (!canPair && canOrder) Modifier.focusRequester(first) else Modifier,
+                modifier = focus.item("order"),
             )
             TvTile(
                 position = TilePosition.Middle,
@@ -218,7 +226,7 @@ fun TvSettingsScreen(
                 icon = R.drawable.ic_apps,
                 end = TileEnd.Chevron,
                 onClick = onServices,
-                modifier = if (!canPair && !canOrder) Modifier.focusRequester(first) else Modifier,
+                modifier = focus.item("services"),
             )
             TvTile(
                 position = TilePosition.Middle,
@@ -226,6 +234,7 @@ fun TvSettingsScreen(
                 icon = R.drawable.ic_view_agenda,
                 end = TileEnd.Chevron,
                 onClick = onRows,
+                modifier = focus.item("rows"),
             )
             TvTile(
                 position = TilePosition.Last,
@@ -233,6 +242,7 @@ fun TvSettingsScreen(
                 icon = R.drawable.ic_delete,
                 enabled = library?.favorites.orEmpty().isNotEmpty(),
                 onClick = { confirmDeleteAll = true },
+                modifier = focus.item("delete"),
             )
         }
         if (connection is Connection.Shared) {
@@ -244,10 +254,12 @@ fun TvSettingsScreen(
                 icon = R.drawable.ic_extension,
                 end = TileEnd.Chevron,
                 onClick = onNuvio,
+                modifier = focus.item("nuvio"),
             )
         }
     }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    // Without a phone to connect, the remote starts on the first tile that can be opened.
+    LaunchedEffect(Unit) { focus.restore(start = if (canPair) "connect" else if (canOrder) "order" else "services") }
 }
 
 /** The address of the Nuvio add-on, as text and as a QR code to copy it with a phone. */
@@ -273,7 +285,7 @@ fun TvNuvioScreen(onDone: () -> Unit) {
     ) {
         QrCard(household?.let { NuvioAddon.address(it) }, stringResource(R.string.nuvio_title))
     }
-    LaunchedEffect(Unit) { runCatching { done.requestFocus() } }
+    LaunchedEffect(Unit) { done.takeFocus() }
 }
 
 /** Per service: the installed TV app it opens in (picked from a list) and an optional link pattern. */
@@ -307,7 +319,7 @@ fun TvServicesScreen() {
             }
         }
     }
-    LaunchedEffect(ids.isNotEmpty()) { runCatching { first.requestFocus() } }
+    LaunchedEffect(ids.isNotEmpty()) { first.takeFocus() }
     editing?.let { id ->
         TvOverrideDialog(
             serviceId = id,
@@ -402,7 +414,7 @@ fun TvRowsScreen() {
             }
         }
     }
-    LaunchedEffect(channels.isNotEmpty()) { runCatching { first.requestFocus() } }
+    LaunchedEffect(channels.isNotEmpty()) { first.takeFocus() }
 }
 
 /** The order of the rows after "All" (and of the groups on the phone): select one, then ▲ ▼ and OK. */
@@ -437,6 +449,8 @@ fun TvRowOrderScreen() {
                         modifier =
                             Modifier
                                 .focusRequester(focus.getValue(group.serviceId))
+                                .animatePlacement()
+                                .zIndex(if (isMoving) 1f else 0f)
                                 .onPreviewKeyEvent { event ->
                                     if (!isMoving || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                     when (event.key) {

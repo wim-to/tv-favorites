@@ -1,22 +1,34 @@
 package to.wim.tvfavorites.ui.tv
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.zIndex
 import androidx.tv.material3.Border
 import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +50,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,17 +85,21 @@ import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
 import to.wim.tvfavorites.launch.OpenFavoriteActivity
 import to.wim.tvfavorites.launch.Launcher
+import to.wim.tvfavorites.logic.CardRow
 import to.wim.tvfavorites.logic.ChannelPlan
 import to.wim.tvfavorites.logic.LongPressDetector
 import to.wim.tvfavorites.logic.Press
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.ServiceCatalog
+import to.wim.tvfavorites.logic.ServiceGroup
+import to.wim.tvfavorites.logic.TvFocus
 import to.wim.tvfavorites.model.Favorite
 import to.wim.tvfavorites.ui.theme.syncText
 
 /** A favorite being moved with the remote, within the row [rowKey] ("all" or a service id). */
 private data class Moving(val id: String, val rowKey: String)
 
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TvHomeScreen(
     onPair: () -> Unit,
@@ -99,11 +114,16 @@ fun TvHomeScreen(
     var editing by remember { mutableStateOf<Favorite?>(null) }
     var deleting by remember { mutableStateOf<Favorite?>(null) }
     var moving by remember { mutableStateOf<Moving?>(null) }
-    val focus = remember { mutableStateMapOf<String, FocusRequester>() }
+    val focus = remember { mutableMapOf<String, FocusRequester>() }
 
     fun requester(key: String) = focus.getOrPut(key) { FocusRequester() }
 
+    // The card or button the remote is on, kept while another page is open.
+    var last by rememberSaveable { mutableStateOf<String?>(null) }
+
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    val rowPadding = with(LocalDensity.current) { RowPadding.roundToPx() }
 
     var opening by remember { mutableStateOf<Job?>(null) }
 
@@ -118,6 +138,29 @@ fun TvHomeScreen(
 
     val items = library?.favorites
     val canPair = connection !is Connection.Unavailable
+    val allName = stringResource(R.string.tv_row_all)
+    val rows =
+        remember(items, library?.groupOrder, allName) {
+            if (items.isNullOrEmpty()) {
+                emptyList()
+            } else {
+                listOf(ServiceGroup(ChannelPlan.ALL, allName, Ordering.sorted(items))) + Ordering.groups(items, order = library?.groupOrder.orEmpty())
+            }
+        }
+    // Puts the remote on a card once the list is there, back where it was after another page, and
+    // on the card that took the place of a deleted one.
+    val places = rows.map { row -> CardRow(row.serviceId, row.items.map { it.id }) }
+    var shown by remember { mutableStateOf(emptyList<CardRow>()) }
+    LaunchedEffect(places, items == null) {
+        if (items == null) return@LaunchedEffect
+        val target = TvFocus.target(before = shown, now = places, last = last) ?: if (canPair) EMPTY_CONNECT else TvFocus.SETTINGS
+        val opened = shown.isEmpty()
+        shown = places
+        if (opened || target != last) requester(target).takeFocus()
+    }
+
+    // The buttons at the top get the focus by themselves while the list loads: that is no choice.
+    fun place(name: String) = Modifier.focusRequester(requester(name)).onFocusChanged { if (it.hasFocus && items != null) last = name }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp, bottom = 12.dp),
@@ -137,10 +180,10 @@ fun TvHomeScreen(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (canPair) {
-                TvPillButton(stringResource(R.string.tv_connect_phone), onPair, icon = R.drawable.ic_qr_code)
+                TvPillButton(stringResource(R.string.tv_connect_phone), onPair, place(TvFocus.CONNECT), icon = R.drawable.ic_qr_code)
                 Spacer(Modifier.width(12.dp))
             }
-            TvPillButton(stringResource(R.string.settings_title), onSettings, icon = R.drawable.ic_settings)
+            TvPillButton(stringResource(R.string.settings_title), onSettings, place(TvFocus.SETTINGS), icon = R.drawable.ic_settings)
         }
         problem?.takeIf { items != null }?.let {
             Text(
@@ -151,84 +194,99 @@ fun TvHomeScreen(
             )
         }
         when {
-            items == null ->
-                Text(
-                    stringResource(problem?.let { syncText(it, onTv = true) } ?: R.string.loading),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(48.dp),
-                )
-            items.isEmpty() -> TvEmpty(onPair = onPair, canPair = canPair)
+            items == null -> {
+                val waiting = stringResource(problem?.let { syncText(it, onTv = true) } ?: R.string.loading)
+                Column(
+                    Modifier.fillMaxSize().padding(48.dp).semantics(mergeDescendants = true) {},
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                ) {
+                    LoadingIndicator(Modifier.size(64.dp))
+                    Text(waiting, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
+            }
+            items.isEmpty() -> TvEmpty(onPair = onPair, canPair = canPair, connect = Modifier.focusRequester(requester(EMPTY_CONNECT)))
             else -> {
-                val rows = listOf(ChannelPlan.ALL to (stringResource(R.string.tv_row_all) to Ordering.sorted(items))) +
-                    Ordering.groups(items, order = library?.groupOrder.orEmpty()).map { it.serviceId to (it.name to it.items) }
-                LazyColumn(contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(rows, key = { it.first }) { (rowKey, row) ->
-                        val (name, list) = row
-                        val rowState = rememberLazyListState()
-                        val movingIndex = moving?.takeIf { it.rowKey == rowKey }?.let { m -> list.indexOfFirst { it.id == m.id } } ?: -1
-                        // Keeps the remote on the moving card: a card past the edge of the screen
-                        // doesn't exist until the row has scrolled to it, and can't take the focus.
-                        LaunchedEffect(movingIndex) {
-                            if (movingIndex < 0) return@LaunchedEffect
-                            withFrameNanos { }
-                            val layout = rowState.layoutInfo
-                            val card = layout.visibleItemsInfo.firstOrNull { it.index == movingIndex }
-                            if (card == null || card.offset < 0 || card.offset + card.size > layout.viewportEndOffset) {
-                                val before = layout.visibleItemsInfo.firstOrNull()?.size ?: 0
-                                rowState.scrollToItem(movingIndex, -before)
-                                withFrameNanos { }
-                            }
-                            runCatching { requester("$rowKey/${list[movingIndex].id}").requestFocus() }
+                // The row with the focus stands at the top with its name, never half cut off under the buttons.
+                val usual = LocalBringIntoViewSpec.current
+                var nameHeight by remember { mutableIntStateOf(0) }
+                val rowOnTop =
+                    remember {
+                        object : BringIntoViewSpec {
+                            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = offset - nameHeight
                         }
-                        Column {
-                            Row(
-                                Modifier.padding(start = 48.dp, end = 48.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
-                                verticalAlignment = Alignment.Bottom,
-                            ) {
-                                Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    pluralStringResource(R.plurals.favorites_count, list.size, list.size),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(bottom = 2.dp),
-                                )
+                    }
+                CompositionLocalProvider(LocalBringIntoViewSpec provides rowOnTop) {
+                    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(rows, key = { it.serviceId }) { (rowKey, name, list) ->
+                            val rowState = rememberLazyListState()
+                            val movingIndex = moving?.takeIf { it.rowKey == rowKey }?.let { m -> list.indexOfFirst { it.id == m.id } } ?: -1
+                            // Keeps the remote on the moving card: a card past the edge of the screen
+                            // doesn't exist until the row has scrolled to it, and can't take the focus.
+                            LaunchedEffect(movingIndex) {
+                                if (movingIndex < 0) return@LaunchedEffect
+                                withFrameNanos { }
+                                val layout = rowState.layoutInfo
+                                val card = layout.visibleItemsInfo.firstOrNull { it.index == movingIndex }
+                                if (card == null || card.offset < 0 || card.offset + card.size > layout.viewportEndOffset) {
+                                    val before = layout.visibleItemsInfo.firstOrNull()?.size ?: 0
+                                    rowState.scrollToItem(movingIndex, -before)
+                                    withFrameNanos { }
+                                }
+                                runCatching { requester(TvFocus.card(rowKey, list[movingIndex].id)).requestFocus() }
                             }
-                            LazyRow(
-                                state = rowState,
-                                contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                            ) {
-                                items(list, key = { it.id }) { item ->
-                                    val isMoving = moving?.id == item.id && moving?.rowKey == rowKey
-                                    TvFavoriteCard(
-                                        item = item,
-                                        moving = isMoving,
-                                        modifier =
-                                            Modifier
-                                                .focusRequester(requester("$rowKey/${item.id}"))
-                                                .onPreviewKeyEvent { event ->
-                                                    if (!isMoving || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                                    val index = list.indexOfFirst { it.id == item.id }
-                                                    val step =
-                                                        when (event.key) {
-                                                            Key.DirectionLeft -> -1
-                                                            Key.DirectionRight -> 1
-                                                            Key.DirectionCenter, Key.Enter, Key.Back, Key.Escape -> {
-                                                                moving = null
-                                                                return@onPreviewKeyEvent true
+                            CompositionLocalProvider(LocalBringIntoViewSpec provides usual) {
+                                Column(Modifier.animateItem()) {
+                                    Row(
+                                        Modifier.onSizeChanged { nameHeight = it.height + rowPadding }.padding(start = 48.dp, end = 48.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
+                                        verticalAlignment = Alignment.Bottom,
+                                    ) {
+                                        Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(
+                                            pluralStringResource(R.plurals.favorites_count, list.size, list.size),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(bottom = 2.dp),
+                                        )
+                                    }
+                                    LazyRow(
+                                        state = rowState,
+                                        contentPadding = PaddingValues(horizontal = 48.dp, vertical = RowPadding),
+                                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                    ) {
+                                        items(list, key = { it.id }) { item ->
+                                            val isMoving = moving?.id == item.id && moving?.rowKey == rowKey
+                                            TvFavoriteCard(
+                                                outer = Modifier.zIndex(if (isMoving) 1f else 0f).animateItem(),
+                                                item = item,
+                                                moving = isMoving,
+                                                modifier =
+                                                    place(TvFocus.card(rowKey, item.id))
+                                                        .onPreviewKeyEvent { event ->
+                                                            if (!isMoving || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                                            val index = list.indexOfFirst { it.id == item.id }
+                                                            val step =
+                                                                when (event.key) {
+                                                                    Key.DirectionLeft -> -1
+                                                                    Key.DirectionRight -> 1
+                                                                    Key.DirectionCenter, Key.Enter, Key.Back, Key.Escape -> {
+                                                                        moving = null
+                                                                        return@onPreviewKeyEvent true
+                                                                    }
+                                                                    else -> return@onPreviewKeyEvent true
+                                                                }
+                                                            val to = (index + step).coerceIn(0, list.lastIndex)
+                                                            if (to != index) {
+                                                                if (rowKey == ChannelPlan.ALL) app.library.move(index, to) else app.library.moveWithin(rowKey, index, to)
                                                             }
-                                                            else -> return@onPreviewKeyEvent true
-                                                        }
-                                                    val to = (index + step).coerceIn(0, list.lastIndex)
-                                                    if (to != index) {
-                                                        if (rowKey == ChannelPlan.ALL) app.library.move(index, to) else app.library.moveWithin(rowKey, index, to)
-                                                    }
-                                                    true
-                                                },
-                                        onClick = { if (isMoving) moving = null else open(item) },
-                                        onLongClick = { actionsFor = item to rowKey },
-                                    )
+                                                            true
+                                                        },
+                                                onClick = { if (isMoving) moving = null else open(item) },
+                                                onLongClick = { actionsFor = item to rowKey },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -279,6 +337,7 @@ fun TvHomeScreen(
 private fun TvFavoriteCard(
     item: Favorite,
     moving: Boolean,
+    outer: Modifier,
     modifier: Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -289,13 +348,14 @@ private fun TvFavoriteCard(
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.width(CardWidth)) {
+    Column(outer.width(CardWidth)) {
         Card(
             onClick = onClick,
             onLongClick = onLongClick,
             interactionSource = interactions,
             shape = CardDefaults.shape(CardShape),
             scale = CardDefaults.scale(focusedScale = 1.08f),
+            glow = CardDefaults.glow(focusedGlow = Glow(elevationColor = scheme.primary.copy(alpha = 0.5f), elevation = 12.dp)),
             border = CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, scheme.primary), shape = CardShape)),
             modifier =
                 modifier
@@ -321,8 +381,15 @@ private fun TvFavoriteCard(
         ) {
             Box(Modifier.fillMaxSize().background(tileTone()), contentAlignment = Alignment.Center) {
                 val picture = item.imageUrl
-                if (picture.isNotBlank()) {
-                    AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                var failed by remember(picture) { mutableStateOf(picture.isBlank()) }
+                if (!failed) {
+                    AsyncImage(
+                        model = picture,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onError = { failed = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 } else {
                     Text(
                         item.title,
@@ -352,13 +419,18 @@ private fun TvFavoriteCard(
             }
         }
         Spacer(Modifier.height(12.dp))
-        // Fixed lines, so the row keeps one height while it scrolls.
+        // One height for every card, so the row stays still while it scrolls; the hint follows the title.
+        val titleStyle = MaterialTheme.typography.titleSmall
+        val hintStyle = MaterialTheme.typography.bodySmall
+        val density = LocalDensity.current
+        // Larger text needs a second line for the hint.
+        val hintLines = if (density.fontScale > 1.15f) 2 else 1
+        Column(Modifier.height(with(density) { (titleStyle.lineHeight * 2).toDp() + (hintStyle.lineHeight * hintLines).toDp() } + 2.dp)) {
         Text(
             item.title,
-            style = MaterialTheme.typography.titleSmall,
+            style = titleStyle,
             color = if (focused) scheme.onSurface else scheme.onSurfaceVariant,
             maxLines = 2,
-            minLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
@@ -367,12 +439,12 @@ private fun TvFavoriteCard(
                 focused -> stringResource(R.string.tv_card_hint)
                 else -> ""
             },
-            style = MaterialTheme.typography.bodySmall,
+            style = hintStyle,
             color = if (moving) scheme.primary else scheme.onSurfaceVariant,
-            maxLines = 1,
-            minLines = 1,
+            maxLines = hintLines,
             overflow = TextOverflow.Ellipsis,
         )
+        }
     }
 }
 
@@ -380,6 +452,7 @@ private fun TvFavoriteCard(
 private fun TvEmpty(
     onPair: () -> Unit,
     canPair: Boolean,
+    connect: Modifier,
 ) {
     Column(Modifier.fillMaxSize().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(
@@ -410,12 +483,18 @@ private fun TvEmpty(
         )
         if (canPair) {
             Spacer(Modifier.height(24.dp))
-            TvPillButton(stringResource(R.string.tv_connect_phone), onPair, icon = R.drawable.ic_qr_code)
+            TvPillButton(stringResource(R.string.tv_connect_phone), onPair, connect, icon = R.drawable.ic_qr_code)
         }
     }
 }
 
 private val CardWidth = 208.dp
+
+/** Room above and below the cards for the one that grows with the focus. */
+private val RowPadding = 12.dp
+
+/** The button in the middle of an empty list. */
+private const val EMPTY_CONNECT = "empty-connect"
 private val CardShape = RoundedCornerShape(16.dp)
 
 /** The remote's OK button (or Enter on a keyboard). */

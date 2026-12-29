@@ -100,7 +100,7 @@ fun TvActionsDialog(
         }
         TvPillButton(stringResource(R.string.action_cancel), onDismiss, tone = dialogTileTone())
     }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { first.takeFocus() }
 }
 
 @Composable
@@ -120,7 +120,7 @@ fun TvConfirmDialog(
             TvPillButton(confirm, onConfirm, tone = dialogTileTone())
         }
     }
-    LaunchedEffect(Unit) { runCatching { cancel.requestFocus() } }
+    LaunchedEffect(Unit) { cancel.takeFocus() }
 }
 
 /** Title and description; the other details are easier to change on the phone. */

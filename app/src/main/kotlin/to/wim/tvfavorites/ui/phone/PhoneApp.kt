@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
@@ -86,17 +87,21 @@ fun PhoneApp(
     val settings by app.settings.settings.collectAsStateWithLifecycle(Settings())
     val device by app.settings.device.collectAsStateWithLifecycle(DeviceState())
 
+    val pages = rememberSaveableStateHolder()
+
     fun push(route: Route) {
         // A second tap while the page slides in must not open it twice.
         if (stack.last() != route) stack.add(route)
     }
 
     fun pop() {
-        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        // A closed page starts afresh the next time; the pages under it keep their place and what was typed.
+        if (stack.size > 1) pages.removeState(stack.removeAt(stack.lastIndex).encode().toString())
     }
 
     LaunchedEffect(shared) {
         if (shared != null) {
+            stack.filterIsInstance<Route.Add>().forEach { pages.removeState(it.encode().toString()) }
             stack.removeAll { it is Route.Add }
             push(Route.Add(shared))
         }
@@ -115,37 +120,39 @@ fun PhoneApp(
         transitionSpec = { Motion.sharedAxisX(forward = stack.contains(initialState), offsetPx = if (reduced) 0 else offset) },
         label = "screens",
     ) { route ->
-        when (route) {
-            Route.Home ->
-                HomeScreen(
-                    settings = settings,
-                    onAdd = { push(Route.Add(it)) },
-                    onEdit = { push(Route.Edit(it.id)) },
-                    onSettings = { push(Route.Settings) },
-                )
-            is Route.Add ->
-                AddScreen(
-                    link = route.link,
-                    onBack = {
-                        pop()
-                        onSharedHandled(false)
-                    },
-                    onSaved = {
-                        pop()
-                        onSharedHandled(true)
-                    },
-                )
-            is Route.Edit -> EditScreen(id = route.id, onBack = ::pop)
-            Route.Settings ->
-                SettingsScreen(
-                    settings = settings,
-                    device = device,
-                    onBack = ::pop,
-                    onServices = { push(Route.Services) },
-                    onGroupOrder = { push(Route.GroupOrder) },
-                )
-            Route.Services -> ServicesScreen(onBack = ::pop)
-            Route.GroupOrder -> GroupOrderScreen(onBack = ::pop)
+        pages.SaveableStateProvider(route.encode().toString()) {
+            when (route) {
+                Route.Home ->
+                    HomeScreen(
+                        settings = settings,
+                        onAdd = { push(Route.Add(it)) },
+                        onEdit = { push(Route.Edit(it.id)) },
+                        onSettings = { push(Route.Settings) },
+                    )
+                is Route.Add ->
+                    AddScreen(
+                        link = route.link,
+                        onBack = {
+                            pop()
+                            onSharedHandled(false)
+                        },
+                        onSaved = {
+                            pop()
+                            onSharedHandled(true)
+                        },
+                    )
+                is Route.Edit -> EditScreen(id = route.id, onBack = ::pop)
+                Route.Settings ->
+                    SettingsScreen(
+                        settings = settings,
+                        device = device,
+                        onBack = ::pop,
+                        onServices = { push(Route.Services) },
+                        onGroupOrder = { push(Route.GroupOrder) },
+                    )
+                Route.Services -> ServicesScreen(onBack = ::pop)
+                Route.GroupOrder -> GroupOrderScreen(onBack = ::pop)
+            }
         }
     }
 }

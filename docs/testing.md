@@ -16,7 +16,7 @@ them again: it checks that CI passed on the commit it releases.
 | Lint | `./gradlew lintDebug` | Android API misuse, missing translations, accessibility, hard-coded text, … (errors fail the build) |
 | Debug build | `./gradlew assembleDebug` | Compile errors; produces the APK to test on the phone |
 | Release build | `./gradlew assembleRelease` | Problems caused by R8 minification / resource shrinking |
-| Emulator tests (by hand only) | `scripts/emulator-flows.sh` (own workflow, see below) | The real TV app on an Android TV emulator, driven with the remote's keys: first screen, Settings and its pages, rows, the order of the rows, Dutch, largest text, no crash |
+| Emulator tests (by hand only) | `scripts/emulator-flows.sh` (own workflow, see below) | The real TV app on an Android TV emulator, driven with the remote's keys: first screen, Settings and its pages, rows, where the remote is after Back and after deleting a card, the order of the rows, Dutch, largest text, no crash |
 
 Reports (test results, lint HTML) are attached to every CI run as the `reports` artifact, also
 when the run fails.

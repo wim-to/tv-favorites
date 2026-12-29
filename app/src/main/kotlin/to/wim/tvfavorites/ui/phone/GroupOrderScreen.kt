@@ -1,5 +1,6 @@
 package to.wim.tvfavorites.ui.phone
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -8,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -21,8 +23,6 @@ import to.wim.tvfavorites.ui.theme.DragHandle
 import to.wim.tvfavorites.ui.theme.ReorderableColumn
 import to.wim.tvfavorites.ui.theme.SettingsBlock
 import to.wim.tvfavorites.ui.theme.SettingsScaffold
-import to.wim.tvfavorites.ui.theme.TileGroup
-import to.wim.tvfavorites.ui.theme.groupTile
 
 /** Settings › Service order: the order of the groups on the phone and the rows on the TV. */
 @Composable
@@ -35,16 +35,19 @@ fun GroupOrderScreen(onBack: () -> Unit) {
             SettingsBlock { Text(stringResource(R.string.group_order_body), style = MaterialTheme.typography.bodyMedium) }
         }
         item {
-            TileGroup {
-                ReorderableColumn(items = groups, key = { it.serviceId }, onMove = { from, to -> app.library.moveGroup(from, to) }) { group ->
-                    ListItem(
-                        modifier = Modifier.padding(vertical = 1.dp).groupTile(tone(isDragging)),
+            ReorderableColumn(
+                items = groups,
+                key = { it.serviceId },
+                onMove = { from, to -> app.library.moveGroup(from, to) },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) { group ->
+                ListItem(
+                    modifier = Modifier.clip(shape).background(tone(isDragging)),
                     headlineContent = { Text(group.name) },
                     supportingContent = { Text(pluralStringResource(R.plurals.favorites_count, group.items.size, group.items.size)) },
                     trailingContent = { DragHandle(handleModifier) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    )
-                }
+                )
             }
         }
     }

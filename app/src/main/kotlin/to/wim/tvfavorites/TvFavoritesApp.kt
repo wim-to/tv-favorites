@@ -11,6 +11,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
@@ -88,6 +89,7 @@ class TvFavoritesApp : Application(), SingletonImageLoader.Factory {
         ImageLoader
             .Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }
+            .crossfade(true)
             .build()
 
     companion object {

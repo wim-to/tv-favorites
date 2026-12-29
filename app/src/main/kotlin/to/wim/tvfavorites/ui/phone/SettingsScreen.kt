@@ -136,6 +136,7 @@ fun SettingsScreen(
                         title = stringResource(R.string.pair_title),
                         summary = stringResource(if (busy) R.string.pair_busy else R.string.pair_summary),
                         enabled = !busy,
+                        busy = busy,
                         onClick = ::scan,
                     )
                 }
@@ -146,6 +147,7 @@ fun SettingsScreen(
                         title = stringResource(R.string.paired_title),
                         summary = stringResource(if (leaving) R.string.unpair_busy else if (busy) R.string.pair_busy else R.string.paired_summary),
                         enabled = !busy,
+                        busy = busy,
                         onClick = ::scan,
                     )
                 }
@@ -172,7 +174,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = {
+                                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
                                     // The address gives access to the list: Android 13 and later then hide it in the copy preview.
                                     val clip = ClipData.newPlainText(nuvioTitle, nuvioAddress)
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -184,7 +186,7 @@ fun SettingsScreen(
                                         scope.launch { snackbar.showSnackbar(resources.getString(R.string.nuvio_copied)) }
                                     }
                                 }) { Text(stringResource(R.string.action_copy)) }
-                                OutlinedButton(onClick = {
+                                OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
                                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, nuvioAddress)
                                     runCatching { context.startActivity(Intent.createChooser(send, nuvioTitle)) }
                                 }) { Text(stringResource(R.string.action_share)) }
@@ -205,6 +207,7 @@ fun SettingsScreen(
                 SwitchSetting(
                     title = stringResource(R.string.action_group_by_service),
                     summary = null,
+                    icon = painterResource(R.drawable.ic_view_agenda),
                     checked = settings.groupByService,
                     onCheckedChange = { scope.launch { app.settings.setGroupByService(it) } },
                 )
@@ -212,6 +215,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.group_order_title),
                     summary = null,
                     onClick = onGroupOrder,
+                    icon = painterResource(R.drawable.ic_swap_vert),
                     enabled = groupCount > 1,
                     trailing = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
                 )
@@ -226,6 +230,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.delete_all_title),
                     summary = null,
                     onClick = { confirmDeleteAll = true },
+                    icon = painterResource(R.drawable.ic_delete),
                     enabled = !busy && library?.favorites.orEmpty().isNotEmpty(),
                 )
             }

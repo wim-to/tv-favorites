@@ -2,6 +2,16 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Material 3 Expressive checked on every screen
+- **The remote keeps its place.** The TV home screen and Settings started from the first item after
+  every Back, and deleting a card left the remote nowhere. The app now remembers the item by its
+  name, because the item itself no longer exists while another page is open.
+- **The streaming service in Edit is a dropdown menu field**, like the other fields of the form. It
+  was a row of plain text that opened a dialog, and didn't look like something to tap.
+- **Favorites on the phone are Material's own segmented list items**, and the drag handle's lifted
+  row, shadow and neighbours are animated in this app: Material has no reorderable list.
+- **No new library** was needed: all of it is in Material 3 1.5 and TV Material 1.1.
+
 ## 2026-12-23: Only main can be signed with the real key
 
 - **The signing key belongs in a GitHub environment, `release`, that only `main` can use.** As a

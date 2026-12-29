@@ -1,10 +1,15 @@
 package to.wim.tvfavorites.ui.theme
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -17,14 +22,22 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,7 +47,10 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 
 // Design kit for this app.
@@ -63,7 +79,17 @@ class ReorderableItemScope internal constructor(
     val isDragging: Boolean,
     /** Makes a [DragHandle] drag this row (and gives it Move up / Move down for screen readers). */
     val handleModifier: Modifier,
+    /** The row's corners: the group's at its ends, small in between, and round while it is lifted. */
+    val shape: Shape,
 )
+
+/** The scrolling page a [ReorderableColumn] is on: dragging a row to its edge scrolls it. */
+class ReorderViewport(val scroll: ScrollState) {
+    internal var coordinates: LayoutCoordinates? = null
+}
+
+/** Marks the scrolling element of [viewport]; before `verticalScroll` in the chain. */
+fun Modifier.reorderViewport(viewport: ReorderViewport): Modifier = onGloballyPositioned { viewport.coordinates = it }
 
 /**
  * A short list (settings rows, a dialog's list) whose rows are reordered by dragging their
@@ -78,6 +104,7 @@ fun <T> ReorderableColumn(
     onMove: (from: Int, to: Int) -> Unit,
     modifier: Modifier = Modifier,
     movable: (T) -> Boolean = { true },
+    viewport: ReorderViewport? = null,
     row: @Composable ReorderableItemScope.(item: T) -> Unit,
 ) {
     // A working copy, so a dragged row moves before the change is stored; it follows [items]
@@ -107,7 +134,11 @@ fun <T> ReorderableColumn(
     val reorder = stringResource(R.string.action_reorder)
     val moveUp = stringResource(R.string.action_move_up)
     val moveDown = stringResource(R.string.action_move_down)
-    val lifted = MaterialTheme.colorScheme.surfaceContainerHigh
+    val scope = rememberCoroutineScope()
+    val gap = with(LocalDensity.current) { AppShapes.TileGap.toPx() }
+    val edge = with(LocalDensity.current) { 56.dp.toPx() }
+    val places = remember { mutableMapOf<Any, LayoutCoordinates>() }
+    val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     fun indexOf(k: Any) = order.indexOfFirst { currentKey(it) == k }
 
@@ -124,12 +155,59 @@ fun <T> ReorderableColumn(
         return true
     }
 
-    Column(modifier) {
-        order.forEach { item ->
+    // Past half the neighbour: swap with it and keep the row under the finger.
+    fun follow(k: Any) {
+        val at = indexOf(k)
+        val next = heightAt(at + 1)
+        val previous = heightAt(at - 1)
+        if (offset > next / 2 && canSwap(at + 1)) {
+            order.add(at + 1, order.removeAt(at))
+            offset -= next + gap
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        } else if (offset < -previous / 2 && canSwap(at - 1)) {
+            order.add(at - 1, order.removeAt(at))
+            offset += previous + gap
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    }
+
+    // A row held at the top or bottom edge of the page scrolls the page under it.
+    LaunchedEffect(dragged, viewport) {
+        val k = dragged ?: return@LaunchedEffect
+        val page = viewport ?: return@LaunchedEffect
+        while (true) {
+            withFrameNanos { }
+            val container = page.coordinates?.takeIf { it.isAttached } ?: continue
+            val place = places[k]?.takeIf { it.isAttached } ?: continue
+            val top = container.localPositionOf(place, Offset.Zero).y + offset
+            val step = edgeScroll(top, top + place.size.height, container.size.height.toFloat(), edge)
+            val scrolled = if (step == 0f) 0f else page.scroll.scrollBy(step)
+            if (scrolled == 0f) {
+                // Nothing to scroll: wait until the finger moves again.
+                val at = offset
+                snapshotFlow { offset }.first { it != at }
+            } else {
+                offset += scrolled
+                follow(k)
+            }
+        }
+    }
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppShapes.TileGap)) {
+        order.forEachIndexed { index, item ->
             val k = key(item)
             key(k) {
                 val isDragging = dragged == k
                 val canMove = movable(item)
+                // Let go: the row glides from under the finger into its place.
+                val settle = remember { Animatable(0f) }
+
+                fun settleFrom(from: Float) {
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        settle.snapTo(from)
+                        settle.animateTo(0f, settleSpec)
+                    }
+                }
                 val handle =
                     if (!canMove) {
                         Modifier
@@ -153,21 +231,12 @@ fun <T> ReorderableColumn(
                                     onDrag = { change, amount ->
                                         change.consume()
                                         offset += amount.y
-                                        // Past half the neighbour: swap with it and keep the row under the finger.
-                                        val at = indexOf(k)
-                                        val next = heightAt(at + 1)
-                                        val previous = heightAt(at - 1)
-                                        if (offset > next / 2 && canSwap(at + 1)) {
-                                            order.add(at + 1, order.removeAt(at))
-                                            offset -= next
-                                        } else if (offset < -previous / 2 && canSwap(at - 1)) {
-                                            order.add(at - 1, order.removeAt(at))
-                                            offset += previous
-                                        }
+                                        follow(k)
                                     },
                                     onDragEnd = {
                                         val to = indexOf(k)
                                         val from = draggedFrom
+                                        settleFrom(offset)
                                         dragged = null
                                         offset = 0f
                                         if (from >= 0 && to >= 0 && from != to) {
@@ -176,6 +245,7 @@ fun <T> ReorderableColumn(
                                         }
                                     },
                                     onDragCancel = {
+                                        settleFrom(offset)
                                         dragged = null
                                         offset = 0f
                                         order.clear()
@@ -184,20 +254,41 @@ fun <T> ReorderableColumn(
                                 )
                             }
                     }
+                val elevation by animateDpAsState(if (isDragging) 6.dp else 0.dp, label = "elevation")
+                val top by animateDpAsState(if (isDragging || index == 0) AppShapes.GroupCorner else AppShapes.TileCorner, label = "top")
+                val bottom by animateDpAsState(if (isDragging || index == order.lastIndex) AppShapes.GroupCorner else AppShapes.TileCorner, label = "bottom")
+                val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
                 Box(
                     Modifier
                         .onSizeChanged { heights[k] = it.height }
-                        .zIndex(if (isDragging) 1f else 0f)
+                        .onGloballyPositioned { places[k] = it }
+                        .zIndex(if (isDragging) 2f else if (settle.isRunning) 1f else 0f)
+                        .animatePlacement(enabled = !isDragging && !settle.isRunning)
                         .graphicsLayer {
-                            if (isDragging) {
-                                translationY = offset
-                                shadowElevation = 8.dp.toPx()
-                            }
-                        }.then(if (isDragging) Modifier.background(lifted) else Modifier),
+                            translationY = if (isDragging) offset else settle.value
+                            shadowElevation = elevation.toPx()
+                            this.shape = shape
+                        },
                 ) {
-                    ReorderableItemScope(isDragging, handle).row(item)
+                    ReorderableItemScope(isDragging, handle, shape).row(item)
                 }
             }
         }
     }
 }
+
+/**
+ * How far to scroll in one frame while a row from [top] to [bottom] is dragged on a page [height]
+ * tall: faster the further it is into the [edge] zone, nothing in the middle.
+ */
+internal fun edgeScroll(
+    top: Float,
+    bottom: Float,
+    height: Float,
+    edge: Float,
+): Float =
+    when {
+        bottom > height - edge && top > edge -> ((bottom - (height - edge)) / edge).coerceAtMost(1f) * edge / 6
+        top < edge && bottom < height - edge -> -((edge - top) / edge).coerceAtMost(1f) * edge / 6
+        else -> 0f
+    }
