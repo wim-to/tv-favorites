@@ -85,6 +85,14 @@ test("a list without an end is not read to the end", async () => {
   assert.equal(result.documents.length, 3000);
 });
 
+test("a list with huge descriptions is refused before it fills the memory", async () => {
+  const fb = fakeFirebase();
+  const page = JSON.stringify({ documents: [{ name: "x/1", fields: { description: { stringValue: "a".repeat(5_000_000) } } }], nextPageToken: "more" });
+  const fetch = async (url, init) => (url.includes("/favorites") ? new Response(page, { status: 200 }) : fb.fetch(url, init));
+  const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch });
+  await assert.rejects(reader.read({ householdId: "H", joinKey: "K" }), /too large/);
+});
+
 test("a wrong key gives no access", async () => {
   const fb = fakeFirebase();
   const reader = new HouseholdReader({ apiKey: "k", projectId: "tv-favorites", kv: fb.kv, fetch: fb.fetch });

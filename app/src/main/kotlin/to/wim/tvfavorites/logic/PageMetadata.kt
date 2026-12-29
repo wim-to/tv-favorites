@@ -60,14 +60,14 @@ object PageMetadataParser {
         val pictures = pictures(head, html, pageUrl)
         val image = pictures.firstOrNull { it.portrait == false } ?: pictures.firstOrNull { it.portrait == null } ?: pictures.firstOrNull()
         return PageMetadata(
-            title = title.collapseSpaces(),
+            title = title.collapseSpaces().take(FavoriteLimits.TITLE).trimEnd(),
             description = description.collapseSpaces().take(MAX_DESCRIPTION).trimEnd(),
             imageUrl = image?.url.orEmpty(),
             siteName = meta["og:site_name"].orEmpty(),
             canonicalUrl =
                 listOfNotNull(meta["al:android:url"], meta["al:web:url"], meta["og:url"], canonical)
                     .map { absolute(decodeEntities(it), pageUrl) }
-                    .firstOrNull { it.startsWith("https://") }
+                    .firstOrNull { it.startsWith("https://") && !FavoriteLimits.linkTooLong(it) }
                     .orEmpty(),
         )
     }

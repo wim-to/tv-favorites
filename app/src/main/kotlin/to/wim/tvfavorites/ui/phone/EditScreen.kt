@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -214,7 +215,7 @@ private fun DetailsForm(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(title, fontWeight = FontWeight.SemiBold) },
+                title = { Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconTooltip(stringResource(R.string.action_back)) {
                         IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
@@ -328,7 +329,7 @@ private fun DetailsForm(
                                 val link = SharedLink(current.url, current.title)
                                 val fresh =
                                     try {
-                                        app.details.fetch(link)
+                                        app.details.refresh(link)
                                     } catch (e: CancellationException) {
                                         // The screen closed: no message about a lookup that didn't fail.
                                         throw e

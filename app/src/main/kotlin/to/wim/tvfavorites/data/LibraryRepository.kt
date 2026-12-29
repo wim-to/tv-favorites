@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import to.wim.tvfavorites.logic.CarryOver
 import to.wim.tvfavorites.logic.Draft
 import to.wim.tvfavorites.logic.FavoriteLimits
 import to.wim.tvfavorites.logic.Household
@@ -264,18 +265,23 @@ class LibraryRepository(
      * only are added to the TV's list, without duplicates. A phone that was sharing another TV's
      * list brings nothing along: that list belongs to the other TV's household and stays there.
      * Scanning the code of the same TV again repairs a lost connection. Throws [SyncException];
-     * the phone's own list is then as it was.
+     * the phone's own list, or the list it shared, is then as it was.
+     *
+     * With [takeListAlong], a phone that shares another TV's list adds a copy of it to this one.
      */
-    suspend fun join(household: Household) =
+    suspend fun join(household: Household, takeListAlong: Boolean = false) =
         exclusive {
             val lists = shared() ?: throw SyncException(SyncProblem.Failed)
             val previous = device.household.first()
+            val along = if (takeListAlong && previous != null && previous != household) sharedList(previous) ?: throw SyncException(SyncProblem.Offline) else null
             online { lists.join(household) }
             when (previous) {
                 household -> retryNow.tryEmit(Unit)
                 // Without the TV's list, its settings and duplicates can't be told from the phone's.
                 null -> moveLocalInto(household, lists, theirs = online { lists.read(household) })
                 else -> {
+                    // The old list is only let go once the copy is in the new one.
+                    along?.let { copyInto(lists.store(household), Joining.carryOver(ownList = it, theirs = online { lists.read(household) })) }
                     device.setHousehold(household)
                     leaveLater(lists, previous)
                 }
@@ -291,7 +297,7 @@ class LibraryRepository(
         exclusive {
             val household = device.household.first() ?: return@exclusive
             val mine =
-                withTimeoutOrNull(timing.load) { loaded.first { it?.household == household && it.library != null } }?.library
+                sharedList(household)
                     // Without access there is no list to keep, and staying connected would not bring it back.
                     ?: if (_problem.value == SyncProblem.NoAccess) Library() else throw SyncException(SyncProblem.Offline)
             local.replace(mine)
@@ -300,26 +306,27 @@ class LibraryRepository(
             Unit
         }
 
-    /** On the phone: joins another TV and takes a copy of the list it shares now along. */
-    suspend fun moveTo(household: Household) {
-        leave()
-        join(household)
-    }
-
     /** Not waited for: without a connection the server hears it later. */
     private fun leaveLater(lists: SharedLists, household: Household) {
         scope.launch { attempt("Leaving") { lists.leave(household) } }
     }
 
-    private suspend fun moveLocalInto(household: Household, lists: SharedLists, theirs: Library) {
-        val target = lists.store(household)
-        val own = local.library.value
-        val carry = Joining.carryOver(ownList = own, theirs = theirs)
+    /** The list of [household], the one in use, or null when it can't be read in time. */
+    private suspend fun sharedList(household: Household): Library? =
+        withTimeoutOrNull(timing.load) { loaded.first { it?.household == household && it.library != null } }?.library
+
+    private suspend fun copyInto(target: LibraryStore, carry: CarryOver) =
         online {
             target.add(carry.favorites)
             carry.overrides.forEach { (k, v) -> target.setOverride(k, v) }
             carry.groupOrder?.let { target.setGroupOrder(it) }
         }
+
+    private suspend fun moveLocalInto(household: Household, lists: SharedLists, theirs: Library) {
+        val target = lists.store(household)
+        val own = local.library.value
+        val carry = Joining.carryOver(ownList = own, theirs = theirs)
+        copyInto(target, carry)
         // Switch first, empty the local list after: an emptied list is never shown as the list.
         device.setHousehold(household)
         val changed = local.library.value

@@ -1,3 +1,22 @@
+# Fifth round, 2026-12-29
+
+Three new reviewers, on the code with the fourth round's fixes in it. **No Critical or High
+finding.** Most of what they found was in the new question before leaving a shared list.
+
+| Id | Title | Severity | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| R5-01 | "Take list along" let go of the old TV before the new one had accepted the phone; a refused code or no connection left it with neither | Medium | CONFIRMED (failing test) | **FIXED**, tested |
+| R5-02 | The drag handle's "Move up / Move down" were not offered to a screen reader | Medium | CONFIRMED in the accessibility tree, not tried with TalkBack | **FIXED**: the handle is a stop of its own |
+| R5-03 | Reconnecting to a TV put back an old copy of a favorite that was changed there since | Low | CONFIRMED | **FIXED**, tested |
+| R5-04 | "Look up again" without a connection changed the title and reported nothing | Low | CONFIRMED | **FIXED** |
+| R5-05 | A page's title and own link had no limit in the saved form | Low | CONFIRMED by trace | **FIXED**, tested |
+| R5-06 | The add-on's limit counted favorites, not their size | Low | CONFIRMED | **FIXED**, tested: 8 MB |
+| R5-07 | The new question didn't say the list can be lost, and its three buttons wrapped in an odd order | Low | CONFIRMED | **FIXED** |
+| R5-08 | A connected phone had no visible way to connect to another TV, and its card said "connected" without access | Low | CONFIRMED | **FIXED**: its own row, and the card says what is wrong |
+| R5-09 | Very large text: the TV's empty screen lost its button, "System" broke in two, the Edit title was cut off | Low (3) | CONFIRMED (render) | **FIXED** |
+| R5-10 | The theme choice was announced as checkboxes; PRIVACY.md missed a permission a Google library adds | Low (2) | CONFIRMED | **FIXED** |
+| R5-11 | Leaving Settings while the phone connects hides whether it worked | Low | CONFIRMED by trace | **OPEN** |
+
 # Fourth round, 2026-12-29
 
 After a check of every screen against Material 3 Expressive (`docs/decisions.md`), three new

@@ -2,6 +2,7 @@ package to.wim.tvfavorites.ui.theme
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -60,22 +63,23 @@ fun <T> ConnectedChoice(
         // padding and the chosen one shows only its fill, no check.
         val gaps = ButtonGroupDefaults.ConnectedSpaceBetween * (options.size - 1)
         val narrow = fill && (maxWidth - gaps) / options.size < NarrowButtonWidth * LocalDensity.current.fontScale
-        Row(
-            Modifier.fillMaxWidth().selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            options.forEachIndexed { index, option ->
+        // With very large text even that is too little for a word: then below each other.
+        val stacked = fill && !iconOnly && (maxWidth - gaps) / options.size < StackedButtonWidth * LocalDensity.current.fontScale
+        val button: @Composable (Int, T, Modifier) -> Unit =
+            { index, option, width ->
                 val chosen = option == selected
                 val text = label(option)
                 ToggleButton(
                     checked = chosen,
                     onCheckedChange = { if (!chosen) onSelect(option) },
                     modifier =
-                        (if (fill) Modifier.weight(1f) else Modifier)
+                        width
+                            // One of these is always chosen: a radio button, not a checkbox.
+                            .semantics { role = Role.RadioButton }
                             .then(if (iconOnly) Modifier.semantics { contentDescription = text } else Modifier),
                     enabled = enabled,
                     colors = connectedChoiceColors(),
-                    shapes = connectedShapes(index, options.size),
+                    shapes = if (stacked) ToggleButtonDefaults.shapesFor(ButtonDefaults.MinHeight) else connectedShapes(index, options.size),
                     contentPadding = if (narrow) PaddingValues(horizontal = 8.dp) else ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
                 ) {
                     val painter = icon?.invoke(option) ?: if (chosen && !iconOnly && !narrow) painterResource(R.drawable.ic_check) else null
@@ -89,12 +93,26 @@ fun <T> ConnectedChoice(
                     }
                 }
             }
+        if (stacked) {
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                options.forEachIndexed { index, option -> button(index, option, Modifier.fillMaxWidth()) }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
+                options.forEachIndexed { index, option -> button(index, option, if (fill) Modifier.weight(1f) else Modifier) }
+            }
         }
     }
 }
 
 /** Below this width per button (at normal text size) the check and full padding no longer fit beside a word. */
 private val NarrowButtonWidth = 112.dp
+
+/** Below this width per button (at normal text size) a word such as "System" no longer fits. */
+private val StackedButtonWidth = 60.dp
 
 /** The outer ends round, the inner ends small, as the connected group's shapes do. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

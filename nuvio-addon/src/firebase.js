@@ -8,6 +8,7 @@ const FIRESTORE = "https://firestore.googleapis.com/v1";
 const IDENTITY_KEY = "identity";
 // Far more than anyone keeps: one huge list must not use up the memory other requests share.
 const MAX_FAVORITES = 3000;
+const MAX_BYTES = 8 * 1024 * 1024;
 
 export class AccessDenied extends Error {}
 
@@ -65,8 +66,9 @@ export class HouseholdReader {
     const base = `${this.documents()}/households/${householdId}`;
     const documents = [];
     let pageToken = "";
+    const budget = { left: MAX_BYTES };
     do {
-      const page = await this.get(`${base}/favorites?pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`);
+      const page = await this.get(`${base}/favorites?pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`, { budget });
       documents.push(...(page.documents ?? []));
       pageToken = page.nextPageToken ?? "";
     } while (pageToken && documents.length < MAX_FAVORITES);
@@ -94,12 +96,12 @@ export class HouseholdReader {
     if (!response.ok) throw new Error(`Joining failed: ${response.status}`);
   }
 
-  async get(url, { allowMissing = false } = {}) {
+  async get(url, { allowMissing = false, budget = { left: MAX_BYTES } } = {}) {
     const response = await this.fetch(url, { headers: { authorization: `Bearer ${(await this.session()).value}` } });
     if (response.status === 404 && allowMissing) return null;
     if (response.status === 403) throw new AccessDenied("Not a member");
     if (!response.ok) throw new Error(`Firestore answered ${response.status}`);
-    return response.json();
+    return limitedJson(response, budget);
   }
 
   documents() {
@@ -147,4 +149,16 @@ export class HouseholdReader {
     this.token = { uid: identity.uid, value: body.id_token, expiresAt: Date.now() + (Number(body.expires_in) - 60) * 1000 };
     return this.token;
   }
+}
+
+/** The answer as JSON, read piece by piece: it stops as soon as [budget] (bytes) is used up. */
+async function limitedJson(response, budget) {
+  const decoder = new TextDecoder();
+  let text = "";
+  for await (const chunk of response.body) {
+    budget.left -= chunk.byteLength;
+    if (budget.left < 0) throw new Error("The list is too large");
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return JSON.parse(text + decoder.decode());
 }

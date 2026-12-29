@@ -214,11 +214,27 @@ class LibraryRepositoryTest {
             cloud.list(other).value = Library(listOf(fav("theirs")))
             val repository = repository()
             repository.titles()
-            repository.moveTo(other)
+            repository.join(other, takeListAlong = true)
             assertEquals(other, device.household.value)
             assertEquals(setOf("a", "b", "theirs"), cloud.list(other).value.favorites.map { it.id }.toSet())
             assertEquals(listOf("a", "b"), cloud.list(tv).value.favorites.map { it.id })
             assertEquals(Library(), local.library.value)
+        }
+
+    @Test
+    fun `a refused code or a copy that fails keeps the phone in its old list`() =
+        test {
+            device.household.value = tv
+            cloud.list(tv).value = Library(listOf(fav("a")))
+            val repository = repository()
+            repository.titles()
+            cloud.joinError = IllegalStateException("refused")
+            assertTrue(runCatching { repository.join(other, takeListAlong = true) }.isFailure)
+            cloud.joinError = null
+            cloud.beforeAdd = { error("no connection") }
+            assertTrue(runCatching { repository.join(other, takeListAlong = true) }.isFailure)
+            assertEquals(tv, device.household.value)
+            assertEquals(emptySet<Household>(), cloud.left.value)
         }
 
     @Test

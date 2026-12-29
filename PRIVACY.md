@@ -28,6 +28,8 @@ with. The app itself has no account, no analytics, no advertising and no crash r
 - **Run at startup** (`RECEIVE_BOOT_COMPLETED`, used on Android TV only): so the hourly refresh of
   those rows keeps going after the TV restarts. The app reads nothing at startup; it only lets
   Android keep its scheduled refresh.
+- **Read Google service configuration** (`READ_GSERVICES`): added by Google's own library for the
+  anonymous Firebase sign-in. The app itself doesn't use it.
 
 Anyone who scans the TV's pairing code can see and change the list. Scan it only with your own
 phones.

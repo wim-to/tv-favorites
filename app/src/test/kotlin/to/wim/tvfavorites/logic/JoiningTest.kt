@@ -88,4 +88,10 @@ class JoiningTest {
         assertEquals(500, carry.favorites[1].title.length)
         assertEquals(listOf(-4L, -3L, -2L), carry.favorites.map { it.position })
     }
+
+    @Test
+    fun `a favorite the TV's list still has is not put back as it was on the phone`() {
+        val old = theirs.favorites.first().copy(url = "https://example.org/old-link", title = "Old")
+        assertTrue(Joining.carryOver(ownList = Library(listOf(old)), theirs = theirs).favorites.isEmpty())
+    }
 }

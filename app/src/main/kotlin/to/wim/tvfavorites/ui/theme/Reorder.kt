@@ -222,7 +222,8 @@ fun <T> ReorderableColumn(
                         Modifier
                     } else {
                         Modifier
-                            .semantics {
+                            // A stop of its own for a screen reader: the actions of a part of the row aren't offered on the row.
+                            .semantics(mergeDescendants = true) {
                                 contentDescription = reorder
                                 customActions =
                                     listOf(

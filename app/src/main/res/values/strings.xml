@@ -76,10 +76,11 @@
     <string name="delete_all_confirm_title">Delete all favorites?</string>
     <string name="delete_all_body_local">They are removed from this phone. This can’t be undone.</string>
     <string name="delete_all_body_shared">They are removed from your TV and from every connected phone. This can’t be undone.</string>
+    <string name="pair_other_title">Connect to another TV</string>
     <string name="switch_confirm_title">Connect to another TV?</string>
-    <string name="switch_confirm_body">This phone then stops showing the list it shares now. Take it along to add a copy to the new TV’s list.</string>
+    <string name="switch_confirm_body">This phone then stops showing the list it shares now. If no other device has that list, you can’t get it back. Take it along to add a copy to the new TV’s list.</string>
     <string name="switch_with_list">Take list along</string>
-    <string name="switch_without_list">Without list</string>
+    <string name="switch_without_list">Connect without list</string>
     <string name="unpair_title">Disconnect from TV</string>
     <string name="unpair_body">Your list stays on this phone, and the TV keeps its copy.</string>
     <string name="unpair_action">Disconnect</string>
