@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -70,6 +71,7 @@ import to.wim.tvfavorites.launch.OpenFavoriteActivity
 import to.wim.tvfavorites.logic.DeepLinks
 import to.wim.tvfavorites.logic.Draft
 import to.wim.tvfavorites.logic.FavoriteLimits
+import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.ServiceCatalog
 import to.wim.tvfavorites.logic.SharedLink
 import to.wim.tvfavorites.ui.theme.AppShapes
@@ -134,9 +136,13 @@ fun EditScreen(
         item?.let {
             Draft(it.url, it.serviceId, it.title, it.description, it.imageUrl)
         }
+    // As the form was filled, to tell later what was changed in it.
+    var opened by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(draft) }
+    if (opened == null && draft != null) opened = draft
     DetailsForm(
         title = stringResource(R.string.edit_title),
         draft = draft,
+        canSave = item != null,
         onBack = onBack,
         actions = {
             if (item != null) {
@@ -160,15 +166,7 @@ fun EditScreen(
         },
         onSave = { saved ->
             if (item != null) {
-                app.library.update(
-                    item.copy(
-                        title = saved.title.trim(),
-                        url = saved.url.trim(),
-                        serviceId = saved.serviceId,
-                        description = saved.description.trim(),
-                        imageUrl = saved.imageUrl.trim(),
-                    ),
-                )
+                app.library.update(Ordering.withChanges(current = item, opened = opened ?: saved, saved = saved))
             }
             onBack()
         },
@@ -197,6 +195,7 @@ private fun DetailsForm(
     draft: Draft?,
     onBack: () -> Unit,
     onSave: (Draft) -> Unit,
+    canSave: Boolean = true,
     actions: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -215,7 +214,7 @@ private fun DetailsForm(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(title, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconTooltip(stringResource(R.string.action_back)) {
                         IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
@@ -316,7 +315,7 @@ private fun DetailsForm(
                             }
                         },
                         shapes = ButtonDefaults.shapes(),
-                        enabled = current.title.isNotBlank() && webLink && !titleTooLong && !linkTooLong,
+                        enabled = canSave && current.title.isNotBlank() && webLink && !titleTooLong && !linkTooLong,
                     ) {
                         Text(stringResource(R.string.action_save))
                     }

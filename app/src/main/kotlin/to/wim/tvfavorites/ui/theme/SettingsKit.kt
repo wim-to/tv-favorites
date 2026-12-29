@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -161,9 +163,11 @@ fun SettingsScaffold(
     backLabel: String,
     onBack: () -> Unit,
     snackbarHost: @Composable () -> Unit = {},
+    viewport: ReorderViewport? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val listState = viewport?.scroll as? LazyListState ?: rememberLazyListState()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // Edge-to-edge: the keyboard does not shrink the screen, so the list makes room for it.
@@ -194,7 +198,9 @@ fun SettingsScaffold(
                 modifier =
                     Modifier
                         .widthIn(max = SettingsMaxWidth)
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .then(viewport?.let { Modifier.reorderViewport(it) } ?: Modifier),
+                state = listState,
                 contentPadding = PaddingValues(bottom = 24.dp + innerPadding.calculateBottomPadding()),
                 content = content,
             )

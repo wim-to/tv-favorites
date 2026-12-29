@@ -6,6 +6,8 @@
 
 const FIRESTORE = "https://firestore.googleapis.com/v1";
 const IDENTITY_KEY = "identity";
+// Far more than anyone keeps: one huge list must not use up the memory other requests share.
+const MAX_FAVORITES = 3000;
 
 export class AccessDenied extends Error {}
 
@@ -67,7 +69,7 @@ export class HouseholdReader {
       const page = await this.get(`${base}/favorites?pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`);
       documents.push(...(page.documents ?? []));
       pageToken = page.nextPageToken ?? "";
-    } while (pageToken);
+    } while (pageToken && documents.length < MAX_FAVORITES);
     const groups = await this.get(`${base}/settings/groups`, { allowMissing: true });
     const order = (groups?.fields?.order?.arrayValue?.values ?? []).map((v) => v.stringValue).filter(Boolean);
     return { documents, order };

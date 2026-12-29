@@ -1,3 +1,42 @@
+# Fourth round, 2026-12-29
+
+After a check of every screen against Material 3 Expressive (`docs/decisions.md`), three new
+reviewers read the code: bugs and data, security, and screens. The emulator run of the same day
+found the last two.
+
+| Severity | Found | Fixed | Proposal | Open |
+| --- | --- | --- | --- | --- |
+| Critical | 0 | | | |
+| High | 1 | 1 | | 0 |
+| Medium | 4 | 4 | | 0 |
+| Low | 18 | 17 | 1 | 0 |
+
+| Id | Title | Severity | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| R4-01 | A connected phone that scanned another TV's code left its shared list without a question; when the old TV was reset or replaced, no device could reach that list anymore | High | CONFIRMED (an existing test showed the end state) | **FIXED**, tested: the phone asks, and can take a copy along |
+| R4-02 | TV, Row order: a row moved past the edge of the screen went out of sight | Medium | CONFIRMED (render) | **FIXED** |
+| R4-03 | TV, Nuvio and code pages: with larger text the start of the instructions was out of reach | Medium | CONFIRMED (render) | **FIXED**: the page opens at the top and ▲ ▼ scroll it |
+| R4-04 | TV home: at the start the remote was on Settings instead of the first card | Medium | CONFIRMED (emulator) | **FIXED** |
+| R4-05 | TV home: after deleting a card the remote was on the first card, not on the one next to it | Medium | CONFIRMED (emulator) | **FIXED** |
+| R4-06 | A link pattern could crash the TV app (`file:`) or make it open itself again and again | Low (only a member of the household can store one) | CONFIRMED by trace | **FIXED**, tested |
+| R4-07 | A favorite dragged while another device changed the list: the wrong one moved | Low | CONFIRMED by trace | **FIXED**: the drag is dropped |
+| R4-08 | Saving an edit on the phone put back what another device had changed meanwhile | Low | CONFIRMED by trace | **FIXED**, tested |
+| R4-09 | Save on a form restored before the list was read did nothing | Low | CONFIRMED by trace | **FIXED** |
+| R4-10 | "Delete all" without a connection could later clear a newer row order | Low | CONFIRMED by trace | **FIXED** |
+| R4-11 | A page that names its site's start page as its own link got that saved | Low | SUSPECTED (no real site known) | **FIXED**, tested |
+| R4-12 | "Play" matched "Play Games" as GoPlay's app | Low | CONFIRMED (emulator) | **FIXED**, tested |
+| R4-13 | PRIVACY.md didn't mention Google's code scanner | Low | CONFIRMED | **FIXED** in the text |
+| R4-14 | The add-on read a list of any length into memory | Low | CONFIRMED | **FIXED**, tested: it stops at 3,000 favorites |
+| R4-15 | New versions of dependencies were proposed the day they came out | Low | CONFIRMED (zizmor) | **FIXED**: a week later |
+| R4-16 | The add-on's Cloudflare token is a repository secret, so a workflow on any branch can use it (the signing key can't) | Low (needs write access) | CONFIRMED | **PROPOSAL** P5 |
+| R4-17 | TV: focused buttons were cut off at the bottom of dialogs; the hint under a card was cut off with larger text; a button's word broke in French at the largest size | Low (3) | CONFIRMED (render) | **FIXED** |
+| R4-18 | Phone: Service order didn't scroll while dragging; the top bar kept its colour after such a scroll; two page titles weren't semibold; two dialogs couldn't scroll above the keyboard | Low (4) | CONFIRMED, the last one SUSPECTED | **FIXED** |
+
+**P5.** Move `CLOUDFLARE_API_TOKEN` to a GitHub environment that only `main` can use, as was done
+for the signing key, and name it in `nuvio-addon.yml`. The owner has to make the environment.
+
+R3-36 of the third round is fixed by this one as well.
+
 # Third round, 2026-12-23
 
 A full audit by three reviewers who read the code before any earlier finding: bugs, security,

@@ -89,9 +89,16 @@ object ConsentGate {
         val site = siteOf(shared)
         return listOf(canonical, final)
             .filterNot { pageSaysNothing && isDetour(it) }
+            // A page that names its site's start page as its own link: the show would be lost.
+            .filterNot { isStartPage(it) && !isStartPage(shared) }
             .map { SharedText.cleanUrl(it.trim()) }
             .firstOrNull { it.startsWith("https://") && !isGateUrl(it) && siteOf(it) == site }
             ?: shared
+    }
+
+    private fun isStartPage(url: String): Boolean {
+        val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return false
+        return uri.rawPath.orEmpty().trim('/').isEmpty() && uri.rawQuery.isNullOrEmpty()
     }
 
     /** Path parts of sign-in pages, in the app's languages. */

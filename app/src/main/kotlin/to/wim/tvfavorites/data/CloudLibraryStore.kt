@@ -144,11 +144,14 @@ class CloudLibraryStore(
     }
 
     override suspend fun deleteAll(ids: List<String>) {
-        ids.chunked(400).forEach { chunk ->
-            val batch = db.batch()
-            chunk.forEach { batch.delete(favorites.document(it)) }
-            batch.commit().await()
-        }
+        // All of them handed over before waiting: offline, the first one only returns once the server has it.
+        ids
+            .chunked(400)
+            .map { chunk ->
+                val batch = db.batch()
+                chunk.forEach { batch.delete(favorites.document(it)) }
+                batch.commit()
+            }.forEach { it.await() }
     }
 
     override suspend fun setOverride(serviceId: String, value: ServiceOverride) {

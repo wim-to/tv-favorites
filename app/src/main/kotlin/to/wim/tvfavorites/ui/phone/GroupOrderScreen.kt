@@ -2,12 +2,14 @@ package to.wim.tvfavorites.ui.phone
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -20,6 +22,7 @@ import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.ui.theme.DragHandle
+import to.wim.tvfavorites.ui.theme.ReorderViewport
 import to.wim.tvfavorites.ui.theme.ReorderableColumn
 import to.wim.tvfavorites.ui.theme.SettingsBlock
 import to.wim.tvfavorites.ui.theme.SettingsScaffold
@@ -30,7 +33,9 @@ fun GroupOrderScreen(onBack: () -> Unit) {
     val app = LocalContext.current.app
     val library by app.library.library.collectAsStateWithLifecycle()
     val groups = Ordering.groups(library?.favorites.orEmpty(), order = library?.groupOrder.orEmpty())
-    SettingsScaffold(title = stringResource(R.string.group_order_title), backLabel = stringResource(R.string.action_back), onBack = onBack) {
+    val scroll = rememberLazyListState()
+    val viewport = remember { ReorderViewport(scroll) }
+    SettingsScaffold(title = stringResource(R.string.group_order_title), backLabel = stringResource(R.string.action_back), onBack = onBack, viewport = viewport) {
         item {
             SettingsBlock { Text(stringResource(R.string.group_order_body), style = MaterialTheme.typography.bodyMedium) }
         }
@@ -40,6 +45,7 @@ fun GroupOrderScreen(onBack: () -> Unit) {
                 key = { it.serviceId },
                 onMove = { from, to -> app.library.moveGroup(from, to) },
                 modifier = Modifier.padding(horizontal = 16.dp),
+                viewport = viewport,
             ) { group ->
                 ListItem(
                     modifier = Modifier.clip(shape).background(tone(isDragging)),

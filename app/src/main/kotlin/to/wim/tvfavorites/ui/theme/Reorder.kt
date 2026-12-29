@@ -2,7 +2,7 @@ package to.wim.tvfavorites.ui.theme
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -83,8 +83,14 @@ class ReorderableItemScope internal constructor(
     val shape: Shape,
 )
 
-/** The scrolling page a [ReorderableColumn] is on: dragging a row to its edge scrolls it. */
-class ReorderViewport(val scroll: ScrollState) {
+/**
+ * The scrolling page a [ReorderableColumn] is on: dragging a row to its edge scrolls it.
+ * [onScrolled] hears how far, for a top bar that changes with the scroll position.
+ */
+class ReorderViewport(
+    val scroll: ScrollableState,
+    val onScrolled: (Float) -> Unit = {},
+) {
     internal var coordinates: LayoutCoordinates? = null
 }
 
@@ -112,6 +118,8 @@ fun <T> ReorderableColumn(
     val order = remember { mutableStateListOf<T>() }
     var dragged by remember { mutableStateOf<Any?>(null) }
     var draggedFrom by remember { mutableIntStateOf(-1) }
+    // The rows as they were when the drag began: positions only mean something in that list.
+    var draggedIn by remember { mutableStateOf(emptyList<Any>()) }
     var offset by remember { mutableFloatStateOf(0f) }
     var waitingFor by remember { mutableStateOf<List<T>?>(null) }
     if (dragged == null && items != waitingFor && order.toList() != items) {
@@ -188,6 +196,7 @@ fun <T> ReorderableColumn(
                 snapshotFlow { offset }.first { it != at }
             } else {
                 offset += scrolled
+                page.onScrolled(scrolled)
                 follow(k)
             }
         }
@@ -226,6 +235,7 @@ fun <T> ReorderableColumn(
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                         dragged = k
                                         draggedFrom = indexOf(k)
+                                        draggedIn = currentItems.map(currentKey)
                                         offset = 0f
                                     },
                                     onDrag = { change, amount ->
@@ -239,9 +249,16 @@ fun <T> ReorderableColumn(
                                         settleFrom(offset)
                                         dragged = null
                                         offset = 0f
-                                        if (from >= 0 && to >= 0 && from != to) {
-                                            waitingFor = currentItems
-                                            currentOnMove(from, to)
+                                        when {
+                                            // Another device added or removed one meanwhile: show the list as it is now.
+                                            currentItems.map(currentKey) != draggedIn -> {
+                                                order.clear()
+                                                order.addAll(currentItems)
+                                            }
+                                            from >= 0 && to >= 0 && from != to -> {
+                                                waitingFor = currentItems
+                                                currentOnMove(from, to)
+                                            }
                                         }
                                     },
                                     onDragCancel = {

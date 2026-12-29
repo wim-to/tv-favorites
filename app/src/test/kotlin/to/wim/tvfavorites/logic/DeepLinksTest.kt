@@ -104,4 +104,21 @@ class DeepLinksTest {
         val plan = DeepLinks.plan("https://x.org/show/42", "x.org", null, ServiceOverride(linkTemplate = "xapp://show/{id}"))
         assertEquals(listOf(LaunchAttempt.View("xapp://show/42", null), LaunchAttempt.View("https://x.org/show/42", null)), plan)
     }
+
+    @Test
+    fun `an app that only starts with a short label is not the service's app`() {
+        assertNull(DeepLinks.findApp("goplay", null, listOf(InstalledApp("com.android.vending", "Play Store"))))
+        assertEquals("be.x", DeepLinks.findApp("goplay", null, listOf(InstalledApp("be.x", "Play")))?.packageName)
+        assertEquals("be.y", DeepLinks.findApp("goplay", null, listOf(InstalledApp("be.y", "GoPlay TV")))?.packageName)
+    }
+
+    @Test
+    fun `a link pattern can't open a file or this app itself`() {
+        val url = "https://www.vrt.be/vrtmax/a-z/thuis/"
+        for (pattern in listOf("file:///x", "FILE:///x", "content://x/{id}", "tvfavorites://open?service=vrtmax&url={url_encoded}", "no link")) {
+            val plan = DeepLinks.plan(url, "vrtmax", null, ServiceOverride(linkTemplate = pattern))
+            assertEquals(pattern, listOf(LaunchAttempt.View(url, null)), plan)
+        }
+        assertEquals("vtmgo://show/thuis", (DeepLinks.plan(url, "vrtmax", null, ServiceOverride(linkTemplate = "vtmgo://show/{id}")).first() as LaunchAttempt.View).uri)
+    }
 }

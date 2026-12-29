@@ -3,6 +3,7 @@ package to.wim.tvfavorites.ui.tv
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.KeyEventType
@@ -63,9 +65,11 @@ fun TvDialogFrame(
                         else -> false
                     }
                 }.width(520.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, TvLook.Card)
-                .padding(28.dp)
-                .verticalScroll(rememberScrollState()),
+                .clip(TvLook.Card)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                // The padding scrolls along, so a focused button at the end can grow.
+                .verticalScroll(rememberScrollState())
+                .padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // A favorite's title can be 500 characters; the actions stay on screen.
@@ -114,7 +118,7 @@ fun TvConfirmDialog(
     val cancel = remember { FocusRequester() }
     TvDialogFrame(title = title, onDismiss = onDismiss) {
         Text(body, style = MaterialTheme.typography.bodyLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Cancel has the focus first: a destructive action is never one click away.
             TvPillButton(stringResource(R.string.action_cancel), onDismiss, Modifier.focusRequester(cancel), tone = dialogTileTone())
             TvPillButton(confirm, onConfirm, tone = dialogTileTone())
@@ -155,7 +159,7 @@ fun TvEditDialog(
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TvPillButton(
                 stringResource(R.string.action_save),
                 { onSave(item.copy(title = title.trim(), description = description.trim())) },

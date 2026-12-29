@@ -107,8 +107,8 @@ fun HomeScreen(
     }
 
     val scroll = rememberScrollState()
-    val viewport = remember { ReorderViewport(scroll) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val viewport = remember(scrollBehavior) { ReorderViewport(scroll) { scrollBehavior.state.contentOffset -= it } }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -280,7 +280,7 @@ private fun PasteLinkDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.action_add_link)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.paste_body), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     value = text,

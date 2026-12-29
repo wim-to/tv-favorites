@@ -207,6 +207,21 @@ class LibraryRepositoryTest {
         }
 
     @Test
+    fun `switching TVs with the list taken along copies it, and leaves the old one as it was`() =
+        test {
+            device.household.value = tv
+            cloud.list(tv).value = Library(listOf(fav("a"), fav("b")))
+            cloud.list(other).value = Library(listOf(fav("theirs")))
+            val repository = repository()
+            repository.titles()
+            repository.moveTo(other)
+            assertEquals(other, device.household.value)
+            assertEquals(setOf("a", "b", "theirs"), cloud.list(other).value.favorites.map { it.id }.toSet())
+            assertEquals(listOf("a", "b"), cloud.list(tv).value.favorites.map { it.id })
+            assertEquals(Library(), local.library.value)
+        }
+
+    @Test
     fun `disconnecting right after joining keeps the TV's list, not the emptied own one`() =
         test {
             cloud.list(tv).value = Library(listOf(fav("theirs")))
