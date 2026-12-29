@@ -18,6 +18,21 @@ object Ordering {
     fun withText(current: List<Favorite>, edited: Favorite): Favorite? =
         current.firstOrNull { it.id == edited.id }?.copy(title = edited.title, description = edited.description)
 
+    /**
+     * [saved] put on [current]: only what the user changed since the form was filled from [opened],
+     * so a change made on another device meanwhile stays.
+     */
+    fun withChanges(current: Favorite, opened: Draft, saved: Draft): Favorite {
+        fun pick(before: String, after: String, now: String) = if (after.trim() == before.trim()) now else after.trim()
+        return current.copy(
+            title = pick(opened.title, saved.title, current.title),
+            url = pick(opened.url, saved.url, current.url),
+            serviceId = pick(opened.serviceId, saved.serviceId, current.serviceId),
+            description = pick(opened.description, saved.description, current.description),
+            imageUrl = pick(opened.imageUrl, saved.imageUrl, current.imageUrl),
+        )
+    }
+
     /** The list in the user's order (oldest first when positions are equal). */
     fun sorted(items: List<Favorite>): List<Favorite> = items.sortedWith(compareBy<Favorite>({ it.position }, { it.addedAt }, { it.id }))
 

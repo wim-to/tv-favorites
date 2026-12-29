@@ -27,8 +27,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
@@ -94,6 +96,7 @@ import to.wim.tvfavorites.logic.ChannelPlan
 import to.wim.tvfavorites.logic.LongPressDetector
 import to.wim.tvfavorites.logic.Ordering
 import to.wim.tvfavorites.logic.Press
+import to.wim.tvfavorites.logic.ScreenLayout
 import to.wim.tvfavorites.logic.ServiceCatalog
 import to.wim.tvfavorites.logic.ServiceGroup
 import to.wim.tvfavorites.logic.TvFocus
@@ -151,6 +154,10 @@ fun TvHomeScreen(
                 listOf(ServiceGroup(ChannelPlan.ALL, allName, Ordering.sorted(items))) + Ordering.groups(items, order = library?.groupOrder.orEmpty())
             }
         }
+    // Deleted on another device while it was being moved: Back must not go to the finished move.
+    LaunchedEffect(rows, moving) {
+        moving?.let { m -> if (rows.none { it.serviceId == m.rowKey && it.items.any { item -> item.id == m.id } }) moving = null }
+    }
     // Puts the remote on a card once the list is there, back where it was after another page, and
     // on the card that took the place of a deleted one.
     val places = rows.map { row -> CardRow(row.serviceId, row.items.map { it.id }) }
@@ -287,7 +294,9 @@ fun TvHomeScreen(
                                                                         moving = null
                                                                         return@onPreviewKeyEvent true
                                                                     }
-                                                                    else -> return@onPreviewKeyEvent true
+                                                                    // Up and down would leave the row; the volume keys are not ours.
+                                                                    Key.DirectionUp, Key.DirectionDown -> return@onPreviewKeyEvent true
+                                                                    else -> return@onPreviewKeyEvent false
                                                                 }
                                                             val to = (index + step).coerceIn(0, list.lastIndex)
                                                             if (to != index) {
@@ -467,8 +476,14 @@ private fun TvEmpty(
     canPair: Boolean,
     connect: Modifier,
 ) {
-    Column(Modifier.fillMaxSize().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(
+    // Much larger text needs the room of the drawing; what still doesn't fit scrolls to the button.
+    val drawing = ScreenLayout.twoColumns(LocalDensity.current.fontScale)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = if (drawing) 48.dp else 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (drawing) Box(
             Modifier.size(width = 280.dp, height = 150.dp).background(tileTone(), TvLook.Card),
             contentAlignment = Alignment.Center,
         ) {
@@ -479,7 +494,7 @@ private fun TvEmpty(
                 modifier = Modifier.size(width = 180.dp, height = 110.dp),
             )
         }
-        Spacer(Modifier.height(24.dp))
+        if (drawing) Spacer(Modifier.height(24.dp))
         Text(
             stringResource(R.string.empty_title),
             style = MaterialTheme.typography.headlineSmall,

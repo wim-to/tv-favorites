@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -107,6 +110,7 @@ fun TvPairScreen(onDone: () -> Unit) {
     val done = remember { FocusRequester() }
     TvPage(
         title = stringResource(R.string.tv_connect_phone),
+        reading = true,
         side = {
             Text(stringResource(R.string.tv_pair_steps), style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(12.dp))
@@ -271,6 +275,7 @@ fun TvNuvioScreen(onDone: () -> Unit) {
     val done = remember { FocusRequester() }
     TvPage(
         title = stringResource(R.string.nuvio_title),
+        reading = true,
         side = {
             Text(stringResource(R.string.nuvio_body), style = MaterialTheme.typography.bodyLarge)
             if (household != null) {
@@ -343,6 +348,9 @@ private fun TvOverrideDialog(
     onSave: (ServiceOverride) -> Unit,
 ) {
     var pkg by remember { mutableStateOf(initial.packageName) }
+    // The remote starts on the app that is chosen now.
+    val chosen = remember { FocusRequester() }
+    val start = remember { initial.packageName.takeIf { pkg -> installed.any { it.packageName == pkg } }.orEmpty() }
     var template by remember { mutableStateOf(initial.linkTemplate) }
     TvDialogFrame(title = ServiceCatalog.nameOf(serviceId), onDismiss = onDismiss) {
         Text(stringResource(R.string.tv_pick_app), style = MaterialTheme.typography.titleMedium)
@@ -354,6 +362,7 @@ private fun TvOverrideDialog(
                 end = TileEnd.Radio,
                 tone = dialogTileTone(),
                 onClick = { pkg = "" },
+                modifier = if (start.isEmpty()) Modifier.focusRequester(chosen) else Modifier,
             )
             installed.forEachIndexed { index, a ->
                 TvTile(
@@ -364,6 +373,7 @@ private fun TvOverrideDialog(
                     end = TileEnd.Radio,
                     tone = dialogTileTone(),
                     onClick = { pkg = a.packageName },
+                    modifier = if (start == a.packageName) Modifier.focusRequester(chosen) else Modifier,
                 )
             }
         }
@@ -375,12 +385,13 @@ private fun TvOverrideDialog(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TvPillButton(stringResource(R.string.action_save), { onSave(ServiceOverride(pkg, template)) }, tone = dialogTileTone())
             TvPillButton(stringResource(R.string.action_reset), { onSave(ServiceOverride()) }, tone = dialogTileTone())
             TvPillButton(stringResource(R.string.action_cancel), onDismiss, tone = dialogTileTone())
         }
     }
+    LaunchedEffect(Unit) { chosen.takeFocus() }
 }
 
 /** The service rows on the home screen: Android asks once per row whether to show it. */
@@ -424,7 +435,8 @@ fun TvRowOrderScreen() {
     val library by app.library.library.collectAsStateWithLifecycle()
     val groups = Ordering.groups(library?.favorites.orEmpty(), order = library?.groupOrder.orEmpty())
     var moving by remember { mutableStateOf<String?>(null) }
-    // One focus handle per row, made outside the list.
+    // One focus handle per row, made outside the list, and one to scroll to it.
+    val inView = groups.associate { it.serviceId to remember(it.serviceId) { BringIntoViewRequester() } }
     val focus = groups.associate { it.serviceId to remember(it.serviceId) { FocusRequester() } }
     TvPage(
         title = stringResource(R.string.tv_row_order_title),
@@ -448,6 +460,7 @@ fun TvRowOrderScreen() {
                         onClick = { moving = if (isMoving) null else group.serviceId },
                         modifier =
                             Modifier
+                                .bringIntoViewRequester(inView.getValue(group.serviceId))
                                 .focusRequester(focus.getValue(group.serviceId))
                                 .animatePlacement()
                                 .zIndex(if (isMoving) 1f else 0f)
@@ -476,5 +489,7 @@ fun TvRowOrderScreen() {
         val id = moving ?: lastMoved?.takeIf { it in focus } ?: groups.firstOrNull()?.serviceId ?: return@LaunchedEffect
         withFrameNanos { }
         runCatching { focus[id]?.requestFocus() }
+        // The row had the focus already, so asking for it again scrolls nothing.
+        inView[id]?.bringIntoView()
     }
 }

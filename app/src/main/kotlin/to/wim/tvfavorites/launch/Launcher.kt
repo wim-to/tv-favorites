@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.FileUriExposedException
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,6 +90,8 @@ class Launcher(private val context: Context) {
         } catch (_: ActivityNotFoundException) {
             false
         } catch (_: SecurityException) {
+            false
+        } catch (_: FileUriExposedException) {
             false
         }
 }

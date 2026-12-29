@@ -14,12 +14,30 @@ data class CarryOver(
     val isEmpty: Boolean get() = favorites.isEmpty() && overrides.isEmpty() && groupOrder == null
 }
 
+enum class JoinQuestion {
+    None,
+
+    /** The favorites on this phone go into the TV's list, where everyone with that TV's code can read them. */
+    AddOwnList,
+
+    /**
+     * The phone shares another TV's list and would stop showing it. When that TV was replaced or
+     * reset, nothing else may know the key of that list, so it has to be a choice.
+     */
+    LeaveSharedList,
+}
+
 object Joining {
     /**
-     * Whether to ask before joining: only a phone that isn't sharing a list yet copies its own
-     * favorites into the TV's list, where everyone with that TV's code can read them.
+     * What to ask before this phone joins the TV of [scanned]. [current] is the list it shares now
+     * (null for a list on this phone alone), [favorites] how many it shows (null while loading).
      */
-    fun asksFirst(connected: Boolean, ownFavorites: Int): Boolean = !connected && ownFavorites > 0
+    fun question(current: Household?, scanned: Household, favorites: Int?): JoinQuestion =
+        when {
+            current == scanned -> JoinQuestion.None
+            current == null -> if ((favorites ?: 0) > 0) JoinQuestion.AddOwnList else JoinQuestion.None
+            else -> if (favorites == 0) JoinQuestion.None else JoinQuestion.LeaveSharedList
+        }
 
     /**
      * What to add to [theirs] (the list of the TV being joined). Only a list that was on this
@@ -30,11 +48,13 @@ object Joining {
     fun carryOver(ownList: Library?, theirs: Library): CarryOver {
         if (ownList == null) return CarryOver()
         // The shared list refuses a title or link that is too long, and one refusal would stop the whole copy.
+        // A favorite the TV's list still has under the same id was changed there since: that one stays.
+        val known = theirs.favorites.map { it.id }.toSet()
         val own = FavoriteLimits.fitting(ownList.favorites)
         val start = Ordering.positionForNew(theirs.favorites) - own.size
         return CarryOver(
             favorites =
-                Ordering.withoutDuplicates(theirs.favorites, Ordering.sorted(own))
+                Ordering.withoutDuplicates(theirs.favorites, Ordering.sorted(own).filter { it.id !in known })
                     .mapIndexed { i, f -> f.copy(position = start + i) },
             overrides = ownList.overrides.filterKeys { it !in theirs.overrides },
             groupOrder = ownList.groupOrder.takeIf { theirs.groupOrder.isEmpty() && it.isNotEmpty() },

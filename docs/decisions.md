@@ -2,6 +2,17 @@
 
 Newest first. Add an entry for every notable choice: what was decided, why, and what was rejected.
 
+## 2026-12-29: Another TV's code no longer drops the shared list without a word
+- **A connected phone that scans another TV's code is asked first,** and can take a copy of its list
+  along. After a TV was replaced or reset, the phone was often the only device left that knew the
+  old list; scanning the new TV's code dropped it without a question. The rule of 2026-12-04 stays:
+  lists of two households are never merged by themselves.
+- **A link pattern can't become a file, a content address or this app's own link**: the first two
+  crashed the app, the last one opened itself again and again.
+- **Short app names only match exactly**: "Play" (GoPlay) also matched "Play Games", seen on the
+  emulator.
+- **Dependabot waits a week** before it proposes a new version, so a tampered one is likely found first.
+
 ## 2026-12-29: Material 3 Expressive checked on every screen
 - **The remote keeps its place.** The TV home screen and Settings started from the first item after
   every Back, and deleting a card left the remote nowhere. The app now remembers the item by its

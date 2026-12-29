@@ -11,17 +11,33 @@ data class Draft(
 
 object DraftBuilder {
     /**
+     * Whether [page] says something about the show. A page whose title is only the site's name (a
+     * sign-in wall or a landing page) has the site's general description and picture too.
+     */
+    fun isUseful(link: SharedLink, finalUrl: String, page: PageMetadata): Boolean {
+        val sharedName = ServiceCatalog.match(link.url)?.name ?: ServiceCatalog.nameOf(ServiceCatalog.serviceIdFor(link.url))
+        // Asked with the name of the shared link's service and of the page that answered: they can differ.
+        val names = listOfNotNull(sharedName, ServiceCatalog.match(finalUrl)?.name).distinct()
+        return names.none { Titles.isGeneric(Titles.clean(page.title, it, page.siteName), it, page.siteName) }
+    }
+
+    /** What a new lookup found ([fresh]) put on the form as it is [now]: what was typed since [asked] stays. */
+    fun refreshed(asked: Draft, now: Draft, fresh: Draft): Draft {
+        fun pick(before: String, typed: String, found: String) = if (typed != before || found.isBlank()) typed else found
+        return now.copy(
+            title = pick(asked.title, now.title, fresh.title),
+            description = pick(asked.description, now.description, fresh.description),
+            imageUrl = pick(asked.imageUrl, now.imageUrl, fresh.imageUrl),
+        )
+    }
+
+    /**
      * Combines what is known about a shared link: the page's own title, description and
      * picture first, then the title in the shared text, then the link's path.
      */
     fun build(link: SharedLink, finalUrl: String, page: PageMetadata?): Draft {
         val sharedService = ServiceCatalog.match(link.url)
-        val sharedName = sharedService?.name ?: ServiceCatalog.nameOf(ServiceCatalog.serviceIdFor(link.url))
-        // A page whose title is only the site's name (a sign-in wall or a landing page) has the
-        // site's general description and picture too: those say nothing about the show.
-        // Asked with the name of the shared link's service and of the page that answered: they can differ.
-        val names = listOfNotNull(sharedName, ServiceCatalog.match(finalUrl)?.name).distinct()
-        val usefulPage = page?.takeUnless { p -> names.any { Titles.isGeneric(Titles.clean(p.title, it, p.siteName), it, p.siteName) } }
+        val usefulPage = page?.takeIf { isUseful(link, finalUrl, it) }
         // Never a consent wall's or a sign-in page's address: the page's own link or the shared one.
         val url = ConsentGate.chooseLink(link.url, finalUrl.ifBlank { link.url }, page?.canonicalUrl.orEmpty(), pageSaysNothing = page != null && usefulPage == null)
         val service = ServiceCatalog.match(url) ?: sharedService

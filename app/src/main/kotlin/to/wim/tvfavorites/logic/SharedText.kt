@@ -19,17 +19,18 @@ object SharedText {
     private val trackingParams =
         setOf("fbclid", "gclid", "igshid", "si", "ref", "ref_", "share", "shared", "trackid", "trkid", "feature")
 
-    /** The first web link in [text] (without tracking parameters), or null. */
+    /** The first web link in [text] (without tracking parameters), or null. A link too long for the list counts as none. */
     fun parse(text: String?, subject: String? = null): SharedLink? {
         if (text.isNullOrBlank()) return null
         val match = urlPattern.find(text) ?: return null
         val url = cleanUrl(match.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']'))
+        if (FavoriteLimits.linkTooLong(url)) return null
         val hint =
             quoted.find(text.replace(match.value, " "))?.groupValues?.get(1)?.trim()
                 ?: subject?.trim()?.takeIf { it.isNotEmpty() && urlPattern.find(it) == null }
                 ?: text.replace(match.value, " ").trim().takeIf { it.length in 2..80 && !it.contains('\n') }
                 ?: ""
-        return SharedLink(url, hint)
+        return SharedLink(url, hint.take(FavoriteLimits.TITLE))
     }
 
     fun cleanUrl(url: String): String {

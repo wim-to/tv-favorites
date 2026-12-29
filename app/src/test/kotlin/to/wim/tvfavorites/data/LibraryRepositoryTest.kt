@@ -207,6 +207,59 @@ class LibraryRepositoryTest {
         }
 
     @Test
+    fun `switching TVs with the list taken along copies it, and leaves the old one as it was`() =
+        test {
+            device.household.value = tv
+            cloud.list(tv).value = Library(listOf(fav("a"), fav("b")))
+            cloud.list(other).value = Library(listOf(fav("theirs")))
+            val repository = repository()
+            repository.titles()
+            repository.join(other, takeListAlong = true)
+            assertEquals(other, device.household.value)
+            assertEquals(setOf("a", "b", "theirs"), cloud.list(other).value.favorites.map { it.id }.toSet())
+            assertEquals(listOf("a", "b"), cloud.list(tv).value.favorites.map { it.id })
+            assertEquals(Library(), local.library.value)
+        }
+
+    @Test
+    fun `what changes while a shared list is being copied goes along too`() =
+        test {
+            device.household.value = tv
+            cloud.list(tv).value = Library(listOf(fav("edited"), fav("deleted")))
+            val repository = repository()
+            repository.titles()
+            val copying = CompletableDeferred<Unit>()
+            val go = CompletableDeferred<Unit>()
+            cloud.beforeAdd = {
+                copying.complete(Unit)
+                go.await()
+            }
+            val joining = launch { repository.join(other, takeListAlong = true) }
+            copying.await()
+            cloud.list(tv).value = Library(listOf(fav("edited").copy(title = "New"), fav("added")))
+            repository.library.first { lib -> lib?.favorites?.any { it.title == "New" } == true }
+            go.complete(Unit)
+            joining.join()
+            assertEquals(mapOf("edited" to "New", "added" to fav("added").title), cloud.list(other).value.favorites.associate { it.id to it.title })
+        }
+
+    @Test
+    fun `a refused code or a copy that fails keeps the phone in its old list`() =
+        test {
+            device.household.value = tv
+            cloud.list(tv).value = Library(listOf(fav("a")))
+            val repository = repository()
+            repository.titles()
+            cloud.joinError = IllegalStateException("refused")
+            assertTrue(runCatching { repository.join(other, takeListAlong = true) }.isFailure)
+            cloud.joinError = null
+            cloud.beforeAdd = { error("no connection") }
+            assertTrue(runCatching { repository.join(other, takeListAlong = true) }.isFailure)
+            assertEquals(tv, device.household.value)
+            assertEquals(emptySet<Household>(), cloud.left.value)
+        }
+
+    @Test
     fun `disconnecting right after joining keeps the TV's list, not the emptied own one`() =
         test {
             cloud.list(tv).value = Library(listOf(fav("theirs")))

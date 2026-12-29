@@ -122,4 +122,18 @@ class PageMetadataTest {
         assertEquals(Charsets.UTF_8, PageMetadataParser.charsetOf(null, """<meta charset="utf-16"><title>Café</title>""".toByteArray()))
         assertEquals(Charsets.UTF_8, PageMetadataParser.charsetOf("iso-8859-1", byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "<title>Café</title>".toByteArray()))
     }
+
+    @Test
+    fun `a very long title is cut and a very long own link is ignored`() {
+        val html = "<head><meta property=\"og:title\" content=\"${"a".repeat(300_000)}\"><meta property=\"og:url\" content=\"https://x.org/${"b".repeat(300_000)}\"></head>"
+        val page = PageMetadataParser.parse(html, "https://x.org/a")
+        assertEquals(FavoriteLimits.TITLE, page.title.length)
+        assertEquals("", page.canonicalUrl)
+    }
+
+    @Test
+    fun `a site name of any length is cut`() {
+        val html = "<head><meta property=\"og:title\" content=\"b\"><meta property=\"og:site_name\" content=\"${"c ".repeat(100_000)}\"></head>"
+        assertTrue(PageMetadataParser.parse(html, "https://x.org/a").siteName.length <= 100)
+    }
 }

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +29,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -60,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -161,9 +166,11 @@ fun SettingsScaffold(
     backLabel: String,
     onBack: () -> Unit,
     snackbarHost: @Composable () -> Unit = {},
+    viewport: ReorderViewport? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val listState = viewport?.scroll as? LazyListState ?: rememberLazyListState()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // Edge-to-edge: the keyboard does not shrink the screen, so the list makes room for it.
@@ -187,14 +194,16 @@ fun SettingsScaffold(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding()),
+                    .padding(start = innerPadding.calculateStartPadding(LocalLayoutDirection.current), top = innerPadding.calculateTopPadding(), end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)),
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
                 modifier =
                     Modifier
                         .widthIn(max = SettingsMaxWidth)
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .then(viewport?.let { Modifier.reorderViewport(it) } ?: Modifier),
+                state = listState,
                 contentPadding = PaddingValues(bottom = 24.dp + innerPadding.calculateBottomPadding()),
                 content = content,
             )

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +55,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -107,8 +110,8 @@ fun HomeScreen(
     }
 
     val scroll = rememberScrollState()
-    val viewport = remember { ReorderViewport(scroll) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val viewport = remember(scrollBehavior) { ReorderViewport(scroll) { scrollBehavior.state.contentOffset -= it } }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -139,7 +142,7 @@ fun HomeScreen(
         val items = library?.favorites
         // The list runs on behind the navigation bar; its end still scrolls clear of the button.
         val bottom = padding.calculateBottomPadding()
-        Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().padding(start = padding.calculateStartPadding(LocalLayoutDirection.current), top = padding.calculateTopPadding(), end = padding.calculateEndPadding(LocalLayoutDirection.current)).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
             when {
                 items == null ->
                     problem?.let {
@@ -280,7 +283,7 @@ private fun PasteLinkDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.action_add_link)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.paste_body), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     value = text,

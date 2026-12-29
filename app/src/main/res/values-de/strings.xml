@@ -76,6 +76,11 @@
     <string name="delete_all_confirm_title">Alle Favoriten löschen?</string>
     <string name="delete_all_body_local">Sie werden von diesem Handy entfernt. Das lässt sich nicht rückgängig machen.</string>
     <string name="delete_all_body_shared">Sie werden von deinem Fernseher und von jedem verbundenen Handy entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="pair_other_title">Mit anderem Fernseher verbinden</string>
+    <string name="switch_confirm_title">Mit einem anderen Fernseher verbinden?</string>
+    <string name="switch_confirm_body">Dieses Handy zeigt dann die Liste nicht mehr, die es jetzt teilt. Wenn kein anderes Gerät diese Liste hat, bekommst du sie nicht zurück. Nimm sie mit, um eine Kopie zur Liste des neuen Fernsehers hinzuzufügen.</string>
+    <string name="switch_with_list">Liste mitnehmen</string>
+    <string name="switch_without_list">Ohne Liste verbinden</string>
     <string name="unpair_title">Vom Fernseher trennen</string>
     <string name="unpair_body">Deine Liste bleibt auf diesem Handy, der Fernseher behält seine Kopie.</string>
     <string name="unpair_action">Trennen</string>

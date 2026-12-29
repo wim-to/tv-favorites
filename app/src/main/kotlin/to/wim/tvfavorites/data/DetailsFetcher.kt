@@ -27,6 +27,13 @@ class DetailsFetcher(private val http: OkHttpClient) {
             DraftBuilder.build(link, finalUrl, page)
         }
 
+    /** What the page says now, or null when it couldn't be read or says nothing about the show: the favorite then stays as it is. */
+    suspend fun refresh(link: SharedLink): Draft? =
+        withContext(Dispatchers.IO) {
+            val (finalUrl, page) = readPage(link.url)
+            page?.takeIf { DraftBuilder.isUseful(link, finalUrl, it) }?.let { DraftBuilder.build(link, finalUrl, it) }
+        }
+
     /**
      * The page after redirects, and what it says about itself (null when it couldn't be read, or
      * only a cookie or privacy wall answered). Link-preview bots are asked first: sites fill in

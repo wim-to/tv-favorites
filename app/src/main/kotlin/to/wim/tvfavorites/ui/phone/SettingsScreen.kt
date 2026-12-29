@@ -7,8 +7,11 @@ import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -25,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -38,14 +43,15 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
-import to.wim.tvfavorites.logic.Household
-import to.wim.tvfavorites.logic.Joining
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
 import to.wim.tvfavorites.data.DeviceState
 import to.wim.tvfavorites.data.Settings
 import to.wim.tvfavorites.data.ThemeMode
 import to.wim.tvfavorites.data.await
+import to.wim.tvfavorites.logic.Household
+import to.wim.tvfavorites.logic.JoinQuestion
+import to.wim.tvfavorites.logic.Joining
 import to.wim.tvfavorites.logic.NuvioAddon
 import to.wim.tvfavorites.logic.Pairing
 import to.wim.tvfavorites.logic.ServiceSummary
@@ -60,6 +66,7 @@ import to.wim.tvfavorites.ui.theme.SettingsSection
 import to.wim.tvfavorites.ui.theme.SwitchSetting
 import to.wim.tvfavorites.ui.theme.pairText
 import to.wim.tvfavorites.ui.theme.rememberAppVersion
+import to.wim.tvfavorites.ui.theme.syncText
 
 @Composable
 fun SettingsScreen(
@@ -76,6 +83,7 @@ fun SettingsScreen(
     val snackbar = remember { SnackbarHostState() }
     val connection by app.library.connection.collectAsStateWithLifecycle()
     val library by app.library.library.collectAsStateWithLifecycle()
+    val problem by app.library.problem.collectAsStateWithLifecycle()
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
     // The scanned code, kept while the phone asks whether its own favorites may go to that TV.
@@ -86,9 +94,9 @@ fun SettingsScreen(
     val customServices = ServiceSummary.customCount(library?.overrides.orEmpty())
     val version = rememberAppVersion()
 
-    suspend fun connect(household: Household) {
+    suspend fun connect(household: Household, takeListAlong: Boolean = false) {
         busy = true
-        val error = runCatching { app.library.join(household) }.exceptionOrNull()
+        val error = runCatching { app.library.join(household, takeListAlong) }.exceptionOrNull()
         busy = false
         snackbar.showSnackbar(
             resources.getString(if (error == null) R.string.pair_done else pairText(error)),
@@ -113,11 +121,8 @@ fun SettingsScreen(
                 snackbar.showSnackbar(resources.getString(R.string.pair_wrong_code))
                 return@launch
             }
-            if (Joining.asksFirst(connected = connection is Connection.Shared, ownFavorites = library?.favorites.orEmpty().size)) {
-                scanned = raw
-            } else {
-                connect(household)
-            }
+            val question = Joining.question((connection as? Connection.Shared)?.household, household, library?.favorites?.size)
+            if (question == JoinQuestion.None) connect(household) else scanned = raw
         }
     }
 
@@ -145,7 +150,7 @@ fun SettingsScreen(
                     HeroCard(
                         illustration = painterResource(R.drawable.ill_connect),
                         title = stringResource(R.string.paired_title),
-                        summary = stringResource(if (leaving) R.string.unpair_busy else if (busy) R.string.pair_busy else R.string.paired_summary),
+                        summary = stringResource(if (leaving) R.string.unpair_busy else if (busy) R.string.pair_busy else problem?.let { syncText(it, onTv = false) } ?: R.string.paired_summary),
                         enabled = !busy,
                         busy = busy,
                         onClick = ::scan,
@@ -192,6 +197,12 @@ fun SettingsScreen(
                                 }) { Text(stringResource(R.string.action_share)) }
                             }
                         }
+                        SettingItem(
+                            title = stringResource(R.string.pair_other_title),
+                            summary = null,
+                            onClick = ::scan,
+                            enabled = !busy,
+                        )
                         SettingItem(
                             title = stringResource(R.string.unpair_title),
                             summary = null,
@@ -255,11 +266,31 @@ fun SettingsScreen(
         }
     }
 
-    scanned?.let { code ->
+    scanned?.takeIf { connection is Connection.Shared }?.let { code ->
+        fun answer(takeListAlong: Boolean) {
+            scanned = null
+            Pairing.parse(code)?.let { scope.launch { connect(it, takeListAlong) } }
+        }
+        AlertDialog(
+            onDismissRequest = { scanned = null },
+            title = { Text(stringResource(R.string.switch_confirm_title)) },
+            text = { Text(stringResource(R.string.switch_confirm_body), Modifier.verticalScroll(rememberScrollState())) },
+            // Below each other: side by side the three would break in an order that makes no sense.
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { answer(takeListAlong = true) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.switch_with_list)) }
+                    TextButton(onClick = { answer(takeListAlong = false) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.switch_without_list)) }
+                    TextButton(onClick = { scanned = null }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.action_cancel)) }
+                }
+            },
+        )
+    }
+
+    scanned?.takeIf { connection is Connection.Local }?.let { code ->
         AlertDialog(
             onDismissRequest = { scanned = null },
             title = { Text(stringResource(R.string.join_confirm_title)) },
-            text = { Text(stringResource(R.string.join_confirm_body)) },
+            text = { Text(stringResource(R.string.join_confirm_body), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     scanned = null
@@ -274,7 +305,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmDeleteAll = false },
             title = { Text(stringResource(R.string.delete_all_confirm_title)) },
-            text = { Text(stringResource(if (connection is Connection.Shared) R.string.delete_all_body_shared else R.string.delete_all_body_local)) },
+            text = { Text(stringResource(if (connection is Connection.Shared) R.string.delete_all_body_shared else R.string.delete_all_body_local), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmDeleteAll = false
@@ -289,7 +320,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text(stringResource(R.string.unpair_title)) },
-            text = { Text(stringResource(R.string.unpair_body)) },
+            text = { Text(stringResource(R.string.unpair_body), Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmLeave = false

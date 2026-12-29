@@ -1,9 +1,9 @@
 # Privacy policy
 
-_Last updated: 2026-12-23 (when the list goes to Firebase, how pages are read, and what removing leaves behind, described as the app does it)_
+_Last updated: 2026-12-29 (added: the QR code scanner of Google Play services)_
 
 TV Favorites keeps a list of shows and movies you saved, on your phone and the TV it is paired
-with. It has no account, no analytics, no advertising and no crash reporting.
+with. The app itself has no account, no analytics, no advertising and no crash reporting.
 
 ## What is stored, and where
 
@@ -28,6 +28,8 @@ with. It has no account, no analytics, no advertising and no crash reporting.
 - **Run at startup** (`RECEIVE_BOOT_COMPLETED`, used on Android TV only): so the hourly refresh of
   those rows keeps going after the TV restarts. The app reads nothing at startup; it only lets
   Android keep its scheduled refresh.
+- **Read Google service configuration** (`READ_GSERVICES`): added by Google's own library for the
+  anonymous Firebase sign-in. The app itself doesn't use it.
 
 Anyone who scans the TV's pairing code can see and change the list. Scan it only with your own
 phones.
@@ -40,6 +42,9 @@ phones.
   wall answers it also asks for the page that wall leads back to. At most four requests, 25
   seconds in all, without cookies.
 - **Google Firebase**, for the anonymous sign-in and the shared list.
+- **Google Play services' code scanner**, on the phone, only while you scan a TV's code. The picture
+  is read on the phone and the app only gets the code. Google may collect technical data about the
+  use of its scanner (such as the kind of device and errors), under Google's own privacy policy.
 - **Picture hosts** of the streaming services, to show their pictures.
 - **The Nuvio add-on** (`tvfavorites.wim.to`, Cloudflare), only if you add
   its address in Nuvio. Nuvio then asks the add-on for your list; the add-on reads it from

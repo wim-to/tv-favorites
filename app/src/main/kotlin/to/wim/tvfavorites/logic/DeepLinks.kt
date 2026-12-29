@@ -3,6 +3,7 @@ package to.wim.tvfavorites.logic
 import to.wim.tvfavorites.model.ServiceOverride
 import java.net.URI
 import java.net.URLEncoder
+import java.util.Locale
 
 /** One way to open a favorite, tried in order until one works. */
 sealed interface LaunchAttempt {
@@ -31,11 +32,18 @@ object DeepLinks {
         if (labels.isEmpty()) return null
         // An exact name first ("VTM GO"), then a name that starts with it ("VTM GO TV").
         return installed.firstOrNull { Titles.normalize(it.label) in labels }
-            ?: installed.firstOrNull { app -> labels.any { Titles.normalize(app.label).startsWith("$it ") } }
+            // Not for a short word such as "Play" or "Max": "Play Store" is another app.
+            ?: installed.firstOrNull { app -> labels.any { (it.length > 4 || ' ' in it) && Titles.normalize(app.label).startsWith("$it ") } }
     }
 
     /** A favorite's link is a web address; anything else (a file, another app's scheme) is never opened. */
     fun isWebLink(url: String): Boolean = url.startsWith("https://") || url.startsWith("http://")
+
+    /**
+     * What a link pattern may become: a web address or a streaming app's own scheme. A file or
+     * content address would crash the app, and this app's own scheme would open itself again and again.
+     */
+    fun isAppLink(link: String): Boolean = link.substringBefore(':', "").trim().lowercase(Locale.ROOT).let { it.isNotEmpty() && it !in setOf("file", "content", "tvfavorites") }
 
     /**
      * The ways to open [url] on the TV, best first: the hand-made link pattern, the link in the
@@ -43,7 +51,7 @@ object DeepLinks {
      * screen. Without an app ([packageName] null) the pattern and the link itself, for any app that takes them.
      */
     fun plan(url: String, serviceId: String, packageName: String?, override: ServiceOverride?): List<LaunchAttempt> {
-        val pattern = override?.linkTemplate?.takeIf { it.isNotBlank() }?.let { applyTemplate(it, url) }
+        val pattern = override?.linkTemplate?.takeIf { it.isNotBlank() }?.let { applyTemplate(it, url) }?.takeIf(::isAppLink)
         if (packageName == null) return listOfNotNull(pattern, url).distinct().map { LaunchAttempt.View(it, null) }
         val service = ServiceCatalog.byId(serviceId)
         val links = buildList {

@@ -60,7 +60,8 @@ scripts/                Release helpers (Python/Java) and the emulator tests (em
   join (`Membership.join`).
 - Joining copies the favorites that were on the phone only (and its service settings and service
   order) into the TV's list, without duplicate links (`Joining.carryOver`). A phone that switches
-  from one TV to another brings nothing along: a shared list stays in its own household.
+  from one TV to another is asked: it takes a copy of the shared list along, or nothing. The list
+  itself stays in its own household.
   Disconnecting keeps a copy on the phone.
 - Pairing, switching and disconnecting run one at a time in the app's scope (leaving the screen
   doesn't stop them halfway) and give up after 20 seconds without an answer. Joining reads the TV's
@@ -110,8 +111,10 @@ characters; a picture is only ever an http(s) address.
 
 **Deleting everything** (`LibraryRepository.deleteAll`) removes the favorites this device knows
 and the order of the rows, in the list the device uses (its own, or the shared one for every
-device). **Before joining**, a phone that has favorites of its own asks first
-(`Joining.asksFirst`): joining copies them into the TV's list.
+device). **Before joining**, `Joining.question` decides what to ask: a phone that has favorites of its
+own is told they are copied into the TV's list; a phone that shares another TV's list chooses
+whether to take a copy along (`LibraryRepository.join` with `takeListAlong`; the old list is let go only once the copy is made) or leave it, as nothing else may know
+the key of a list whose TV is gone.
 
 What the shared list holds is read the same careful way (`FavoriteDocument`): every device with
 the code can write there, so a field of the wrong kind is read as empty, never as a crash, and the

@@ -76,6 +76,11 @@
     <string name="delete_all_confirm_title">¿Eliminar todos los favoritos?</string>
     <string name="delete_all_body_local">Se eliminarán de este teléfono. No se puede deshacer.</string>
     <string name="delete_all_body_shared">Se eliminarán de tu TV y de todos los teléfonos conectados. No se puede deshacer.</string>
+    <string name="pair_other_title">Conectar a otra TV</string>
+    <string name="switch_confirm_title">¿Conectar a otra TV?</string>
+    <string name="switch_confirm_body">Este teléfono dejará de mostrar la lista que comparte ahora. Si ningún otro dispositivo tiene esa lista, no podrás recuperarla. Llévatela para añadir una copia a la lista de la nueva TV.</string>
+    <string name="switch_with_list">Llevar la lista</string>
+    <string name="switch_without_list">Conectar sin la lista</string>
     <string name="unpair_title">Desconectar de la TV</string>
     <string name="unpair_body">Tu lista se queda en este teléfono y la TV conserva su copia.</string>
     <string name="unpair_action">Desconectar</string>

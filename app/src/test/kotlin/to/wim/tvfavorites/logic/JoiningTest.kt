@@ -2,7 +2,6 @@ package to.wim.tvfavorites.logic
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import to.wim.tvfavorites.model.Favorite
 import to.wim.tvfavorites.model.Library
@@ -19,10 +18,23 @@ class JoiningTest {
         )
 
     @Test
-    fun `only a phone with its own favorites is asked before it joins`() {
-        assertTrue(Joining.asksFirst(connected = false, ownFavorites = 2))
-        assertFalse(Joining.asksFirst(connected = false, ownFavorites = 0))
-        assertFalse(Joining.asksFirst(connected = true, ownFavorites = 2))
+    fun `a phone with its own favorites is asked before it joins`() {
+        val tv = Household("h1", "k1")
+        assertEquals(JoinQuestion.AddOwnList, Joining.question(current = null, scanned = tv, favorites = 2))
+        assertEquals(JoinQuestion.None, Joining.question(current = null, scanned = tv, favorites = 0))
+        assertEquals(JoinQuestion.None, Joining.question(current = null, scanned = tv, favorites = null))
+    }
+
+    @Test
+    fun `a phone that shares another TV's list is asked before it leaves it`() {
+        val old = Household("h1", "k1")
+        val new = Household("h2", "k2")
+        assertEquals(JoinQuestion.LeaveSharedList, Joining.question(current = old, scanned = new, favorites = 80))
+        // Not loaded yet: the list may well have favorites.
+        assertEquals(JoinQuestion.LeaveSharedList, Joining.question(current = old, scanned = new, favorites = null))
+        assertEquals(JoinQuestion.None, Joining.question(current = old, scanned = new, favorites = 0))
+        // The same TV again only repairs the connection.
+        assertEquals(JoinQuestion.None, Joining.question(current = old, scanned = old, favorites = 80))
     }
 
     @Test
@@ -75,5 +87,11 @@ class JoiningTest {
         assertEquals(listOf("m1", "long-title", "m2"), carry.favorites.map { it.id })
         assertEquals(500, carry.favorites[1].title.length)
         assertEquals(listOf(-4L, -3L, -2L), carry.favorites.map { it.position })
+    }
+
+    @Test
+    fun `a favorite the TV's list still has is not put back as it was on the phone`() {
+        val old = theirs.favorites.first().copy(url = "https://example.org/old-link", title = "Old")
+        assertTrue(Joining.carryOver(ownList = Library(listOf(old)), theirs = theirs).favorites.isEmpty())
     }
 }

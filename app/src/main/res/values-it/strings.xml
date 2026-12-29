@@ -76,6 +76,11 @@
     <string name="delete_all_confirm_title">Eliminare tutti i preferiti?</string>
     <string name="delete_all_body_local">Verranno rimossi da questo telefono. Non è possibile annullare.</string>
     <string name="delete_all_body_shared">Verranno rimossi dalla TV e da ogni telefono collegato. Non è possibile annullare.</string>
+    <string name="pair_other_title">Collega a un’altra TV</string>
+    <string name="switch_confirm_title">Collegare a un’altra TV?</string>
+    <string name="switch_confirm_body">Questo telefono non mostrerà più la lista che condivide ora. Se nessun altro dispositivo ha quella lista, non potrai recuperarla. Portala con te per aggiungerne una copia alla lista della nuova TV.</string>
+    <string name="switch_with_list">Porta la lista</string>
+    <string name="switch_without_list">Collega senza lista</string>
     <string name="unpair_title">Scollega dalla TV</string>
     <string name="unpair_body">La lista resta su questo telefono e la TV conserva la sua copia.</string>
     <string name="unpair_action">Scollega</string>
