@@ -322,6 +322,7 @@ check_text card-hint "Hold OK for options" 5
 FLOW=focus-kept
 start_app
 check_text opens "Test Show One" 20
+check_focus first-card "Test Show One"
 check_open settings "Settings" KEYCODE_DPAD_UP
 check_open services "Streaming apps"
 check_text services-page "App not found on this TV" 10

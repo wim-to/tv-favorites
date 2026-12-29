@@ -1,35 +1,14 @@
 package to.wim.tvfavorites.ui.tv
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
+import android.view.ViewConfiguration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.zIndex
-import androidx.tv.material3.Border
-import androidx.tv.material3.CardDefaults
-import androidx.tv.material3.Glow
-import androidx.tv.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,20 +20,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -65,31 +57,43 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import android.view.ViewConfiguration
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Border
 import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Glow
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import to.wim.tvfavorites.R
 import to.wim.tvfavorites.app
 import to.wim.tvfavorites.data.Connection
-import to.wim.tvfavorites.launch.OpenFavoriteActivity
 import to.wim.tvfavorites.launch.Launcher
+import to.wim.tvfavorites.launch.OpenFavoriteActivity
 import to.wim.tvfavorites.logic.CardRow
 import to.wim.tvfavorites.logic.ChannelPlan
 import to.wim.tvfavorites.logic.LongPressDetector
-import to.wim.tvfavorites.logic.Press
 import to.wim.tvfavorites.logic.Ordering
+import to.wim.tvfavorites.logic.Press
 import to.wim.tvfavorites.logic.ServiceCatalog
 import to.wim.tvfavorites.logic.ServiceGroup
 import to.wim.tvfavorites.logic.TvFocus
@@ -151,16 +155,25 @@ fun TvHomeScreen(
     // on the card that took the place of a deleted one.
     val places = rows.map { row -> CardRow(row.serviceId, row.items.map { it.id }) }
     var shown by remember { mutableStateOf(emptyList<CardRow>()) }
+    val window = LocalWindowInfo.current
     LaunchedEffect(places, items == null) {
         if (items == null) return@LaunchedEffect
         val target = TvFocus.target(before = shown, now = places, last = last) ?: if (canPair) EMPTY_CONNECT else TvFocus.SETTINGS
-        val opened = shown.isEmpty()
+        if (shown.isEmpty() || target != last) {
+            // A dialog that is closing (Delete) still has the remote.
+            snapshotFlow { window.isWindowFocused }.first { it }
+            requester(target).takeFocus()
+            last = target
+        }
         shown = places
-        if (opened || target != last) requester(target).takeFocus()
     }
 
-    // The buttons at the top get the focus by themselves while the list loads: that is no choice.
-    fun place(name: String) = Modifier.focusRequester(requester(name)).onFocusChanged { if (it.hasFocus && items != null) last = name }
+    // Android gives the focus to the first button when the screen opens, and to another card when
+    // the one with the focus is deleted. That is no choice, so nothing is remembered until the
+    // remote was put in its place for this list.
+    val settled by rememberUpdatedState(items != null && shown == places)
+
+    fun place(name: String) = Modifier.focusRequester(requester(name)).onFocusChanged { if (it.hasFocus && settled) last = name }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp, bottom = 12.dp),
@@ -423,27 +436,27 @@ private fun TvFavoriteCard(
         val titleStyle = MaterialTheme.typography.titleSmall
         val hintStyle = MaterialTheme.typography.bodySmall
         val density = LocalDensity.current
-        // Larger text needs a second line for the hint.
+        // Larger text needs a second line for the hint; the arrows in it make a line a little taller.
         val hintLines = if (density.fontScale > 1.15f) 2 else 1
-        Column(Modifier.height(with(density) { (titleStyle.lineHeight * 2).toDp() + (hintStyle.lineHeight * hintLines).toDp() } + 2.dp)) {
-        Text(
-            item.title,
-            style = titleStyle,
-            color = if (focused) scheme.onSurface else scheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            when {
-                moving -> stringResource(R.string.tv_moving)
-                focused -> stringResource(R.string.tv_card_hint)
-                else -> ""
-            },
-            style = hintStyle,
-            color = if (moving) scheme.primary else scheme.onSurfaceVariant,
-            maxLines = hintLines,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(Modifier.height(with(density) { titleStyle.lineHeight.toDp() * 2 + hintStyle.lineHeight.toDp() * hintLines } + 2.dp + 4.dp * (hintLines - 1))) {
+            Text(
+                item.title,
+                style = titleStyle,
+                color = if (focused) scheme.onSurface else scheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                when {
+                    moving -> stringResource(R.string.tv_moving)
+                    focused -> stringResource(R.string.tv_card_hint)
+                    else -> ""
+                },
+                style = hintStyle,
+                color = if (moving) scheme.primary else scheme.onSurfaceVariant,
+                maxLines = hintLines,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
